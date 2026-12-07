@@ -81,8 +81,8 @@ const EN: Record<string, string> = {
   "Tahap Anotasi Penuh (dengar utuh rekaman pagi dan memberi kotak pada semua suara) juga dikerjakan di sini, dengan kotak usulan otomatis sebagai titik awal.":
     "The Full Annotation stage (listening to whole dawn recordings and boxing every sound) done here too, starting from automatic candidate boxes.",
   "Mutu jawaban": "Answer quality",
-  "Sebagian klip dijawab dua orang untuk mengukur kesepakatan antar-anotator, dan klip Tidak yakin dibahas bersama langsung di aplikasi.":
-    "Some clips answered by two people to measure inter-annotator agreement, and Not sure clips discussed together inside the app.",
+  "Klip Tidak yakin dibahas bersama tim langsung di aplikasi, dikelompokkan menurut alasannya.":
+    "Not sure clips discussed with the team inside the app, grouped by their reason.",
   "Evaluasi model": "Model evaluation",
   "Fitur evaluasi Whombat dihidupkan lagi: impor deteksi BirdNET dan Perch, precision dan recall per spesies, dan ambang skor per spesies.":
     "Whombat's evaluation features back on: import BirdNET and Perch detections, precision and recall per species, and score thresholds per species.",
@@ -108,8 +108,8 @@ const EN: Record<string, string> = {
   "kode sumbernya terbuka": "its source code is open",
   ". Yang berbeda dari Whombat:": ". What differs from Whombat:",
   "Satu pertanyaan per klip": "One question per clip",
-  "Halaman anotasi hanya menanyakan apakah suara di dalam kotak adalah spesies yang tertulis. Jawabannya Ya, Tidak, atau Tidak yakin (tombol 1, 2, 3); label kotak bisa diganti bila perlu.":
-    "The annotation page only asks whether the sound in the box is the species written on it. The answer is Yes, No or Not sure (keys 1, 2, 3); the box label can be changed when needed.",
+  "Halaman anotasi hanya menanyakan apakah suara di dalam kotak adalah spesies yang tertulis. Jawabannya Ya, Tidak, atau Tidak yakin (tombol 1, 2, 3). Tidak yakin selalu disertai alasannya; sesudah Tidak, spesies yang sebenarnya terdengar boleh dipilih. Label kotak tidak diubah.":
+    "The annotation page only asks whether the sound in the box is the species written on it. The answer is Yes, No or Not sure (keys 1, 2, 3). Not sure always comes with its reason; after No, the species actually heard may be picked. The box label is never changed.",
   "Antrean klip bersama": "Shared clip queue",
   "Setiap anotator mendapat klip berikutnya yang belum dijawab dan tidak sedang dibuka orang lain, jadi satu klip dijawab satu orang. Klip yang dibuka tetapi tidak dijawab dalam 30 menit kembali ke antrean.":
     "Each annotator gets the next clip that is unanswered and not open by someone else, so each clip is answered by one person. A clip opened but not answered within 30 minutes goes back to the queue.",
@@ -182,12 +182,19 @@ const EN: Record<string, string> = {
     "Could not get the next clip. Try reloading the page.",
   "Gagal menyimpan jawaban. Coba lagi.":
     "Could not save the answer. Try again.",
-  "Gagal mengganti label. Coba lagi.": "Could not change the label. Try again.",
-  "Label diganti: {v}": "Label changed: {v}",
   "(tanpa label)": "(no label)",
-  Tutup: "Close",
-  "Yakin itu spesies lain? Ganti label kotak":
-    "Sure it is another species? Change the box label",
+  "kenapa?": "why?",
+  "Suara samar / jauh": "Faint / distant sound",
+  "Tumpang tindih dengan suara lain": "Overlaps with other sounds",
+  "Mirip spesies lain": "Similar to another species",
+  samar: "faint",
+  "tumpang tindih": "overlapping",
+  "mirip spesies lain": "similar to another species",
+  Kembali: "Back",
+  "Tahu spesies apa yang sebenarnya terdengar? (boleh dilewati)":
+    "Do you know which species was actually heard? (optional)",
+  "spesies lain (di luar daftar)": "another species (not in the list)",
+  "Lewati, simpan Tidak": "Skip, save No",
   "Catatan (opsional)": "Note (optional)",
   "Belum ada kotak terpilih; klik kotak untuk melihat detailnya.":
     "No box selected; click a box to see its details.",

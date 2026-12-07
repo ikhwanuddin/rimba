@@ -165,11 +165,19 @@ export function registerAnnotationTasksAPI(
   async function answer(
     annotationTask: types.AnnotationTask,
     value: string,
+    opts: { reason?: string; trueSpecies?: string } = {},
   ): Promise<types.AnnotationTask> {
     const response = await instance.post(
       endpoints.answer,
       {},
-      { params: { annotation_task_uuid: annotationTask.uuid, value } },
+      {
+        params: {
+          annotation_task_uuid: annotationTask.uuid,
+          value,
+          reason: opts.reason,
+          true_species: opts.trueSpecies,
+        },
+      },
     );
     return schemas.AnnotationTaskSchema.parse(response.data);
   }

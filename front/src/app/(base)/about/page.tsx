@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 const CHANGES: [string, string][] = [
   [
     "Satu pertanyaan per klip",
-    "Halaman anotasi hanya menanyakan apakah suara di dalam kotak adalah spesies yang tertulis. Jawabannya Ya, Tidak, atau Tidak yakin (tombol 1, 2, 3); label kotak bisa diganti bila perlu.",
+    "Halaman anotasi hanya menanyakan apakah suara di dalam kotak adalah spesies yang tertulis. Jawabannya Ya, Tidak, atau Tidak yakin (tombol 1, 2, 3). Tidak yakin selalu disertai alasannya; sesudah Tidak, spesies yang sebenarnya terdengar boleh dipilih. Label kotak tidak diubah.",
   ],
   [
     "Antrean klip bersama",
@@ -47,7 +47,7 @@ const ROADMAP: [string, string][] = [
   ],
   [
     "Mutu jawaban",
-    "Sebagian klip dijawab dua orang untuk mengukur kesepakatan antar-anotator, dan klip Tidak yakin dibahas bersama langsung di aplikasi.",
+    "Klip Tidak yakin dibahas bersama tim langsung di aplikasi, dikelompokkan menurut alasannya.",
   ],
   [
     "Evaluasi model",

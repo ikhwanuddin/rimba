@@ -39,6 +39,13 @@ class Claim(BaseModel):
 
 ANSWER_KEY = "jawaban"
 ANSWER_VALUES = ("ya", "tidak", "tidak yakin")
+# "tidak yakin" needs a reason; "tidak" may name the species actually heard. Both are
+# stored as clip tags beside the answer, so the claimed label on the box stays as it was.
+REASON_KEY = "alasan"
+REASON_VALUES = ("samar", "tumpang tindih", "mirip spesies lain")
+TRUE_SPECIES_KEY = "spesies_benar"
+OTHER_SPECIES = "spesies lain"
+SPECIES_KEY = "species"
 
 
 class Progress(BaseModel):
@@ -290,15 +297,25 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         annotation_task_uuid: UUID,
         value: str,
         user: Annotated[schemas.SimpleUser, Depends(active_user)],
+        reason: str | None = None,
+        true_species: str | None = None,
     ):
         """RIMBA: store the annotator's answer and mark the clip done.
 
-        Only the annotator who holds the clip (latest "assigned" badge, lease not
-        taken over) or who already answered it may answer; otherwise 409, so a
-        clip that went back to the queue cannot be answered twice.
+        "tidak yakin" needs a reason (REASON_VALUES). "tidak" may carry the species
+        actually heard: one of the project's species tags or "spesies lain". Only the
+        annotator who holds the clip (latest "assigned" badge, lease not taken over)
+        or who already answered it may answer; otherwise 409, so a clip that went
+        back to the queue cannot be answered twice.
         """
         if value not in ANSWER_VALUES:
             raise HTTPException(422, f"value must be one of {ANSWER_VALUES}")
+        if value == "tidak yakin" and reason not in REASON_VALUES:
+            raise HTTPException(422, f"reason must be one of {REASON_VALUES}")
+        if value != "tidak yakin":
+            reason = None
+        if value != "tidak":
+            true_species = None
         B = models.AnnotationStatusBadge
         async with CLAIM_LOCK:
             api.annotation_tasks._cache.clear()
@@ -311,13 +328,24 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             holder = max(held, key=lambda x: x[0])[1] if held else None
             if user.id not in done_by and (done_by or holder != user.id):
                 raise HTTPException(409, "Klip ini sudah dialihkan ke anotator lain.")
+            if true_species is not None and true_species != OTHER_SPECIES:
+                T, PT, Tag = models.AnnotationTask, models.AnnotationProjectTag, models.Tag
+                allowed = set((await session.scalars(
+                    select(Tag.value).join(PT, PT.tag_id == Tag.id)
+                    .join(T, T.annotation_project_id == PT.annotation_project_id)
+                    .where(T.id == task.id, Tag.key == SPECIES_KEY)
+                )).all())
+                if true_species not in allowed:
+                    raise HTTPException(422, "true_species must be a species of the project or 'spesies lain'")
             clip_annotation = await api.annotation_tasks.get_clip_annotation(session, task)
-            for old in clip_annotation.tags:
-                if old.key == ANSWER_KEY and old.value != value:
+            wanted = {ANSWER_KEY: value, REASON_KEY: reason, TRUE_SPECIES_KEY: true_species}
+            for old in list(clip_annotation.tags):
+                if old.key in wanted and old.value != wanted[old.key]:
                     clip_annotation = await api.clip_annotations.remove_tag(session, clip_annotation, old)
-            if not any(t.key == ANSWER_KEY and t.value == value for t in clip_annotation.tags):
-                tag = await api.tags.get_or_create(session, key=ANSWER_KEY, value=value)
-                await api.clip_annotations.add_tag(session, clip_annotation, tag, user)
+            for key, val in wanted.items():
+                if val is not None and not any(t.key == key and t.value == val for t in clip_annotation.tags):
+                    tag = await api.tags.get_or_create(session, key=key, value=val)
+                    clip_annotation = await api.clip_annotations.add_tag(session, clip_annotation, tag, user)
             if user.id not in done_by:
                 task = await api.annotation_tasks.add_status_badge(
                     session, task, AnnotationState.completed, user)

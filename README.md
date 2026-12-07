@@ -31,6 +31,8 @@ Santiago Martínez Balvanera et al. (GPL-3.0). It keeps Whombat's database, API 
 spectrogram tools and adds:
 
 - a simple annotator page (Yes / No / Not sure, keys 1-3), with the answer stored as the clip tag `jawaban`;
+  Not sure asks for a reason (tag `alasan`: faint, overlapping, similar to another species) and No may name
+  the species actually heard (tag `spesies_benar`: a project species or `spesies lain`); the box label is never changed;
 - a shared clip queue with a 30 min lease (`POST /api/v1/annotation_tasks/claim/`, `.../answer/`) and a progress endpoint;
 - a home dashboard (team progress, answers per day, finish estimate);
 - an Indonesian and English interface, readable tag colours, a kHz frequency axis and admin-only menus.
@@ -76,8 +78,7 @@ back when a project needs them.
    exported to compute precision per method and per score range.
 2. **Full Annotation in RIMBA.** Whole dawn recordings annotated here too, starting from automatic
    candidate boxes, so both ground-truth stages live in one place.
-3. **Answer quality.** A share of clips answered by two people (inter-annotator agreement), and Not
-   sure clips discussed inside the app.
+3. **Answer quality.** Not sure clips discussed with the team inside the app, grouped by their reason.
 4. **Model evaluation.** Whombat's evaluation back on: import BirdNET and Perch detections,
    precision and recall per species, per-species score thresholds.
 5. **Local species names.** Indonesian, scientific and BirdNET names matched in one species list
@@ -94,7 +95,7 @@ back when a project needs them.
 Each release has a wheel with the front end built in:
 
 ```bash
-uv tool install --python 3.12 https://github.com/ikhwanuddin/rimba/releases/download/v0.8.0/rimba-0.8.0-py3-none-any.whl
+uv tool install --python 3.12 https://github.com/ikhwanuddin/rimba/releases/download/v0.9.0/rimba-0.9.0-py3-none-any.whl
 RIMBA_DATA_DIR=~/rimba-data rimba
 ```
 

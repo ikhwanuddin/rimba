@@ -5,9 +5,10 @@
  * ("jawaban": "ya" | "tidak" | "tidak yakin"), the task is marked completed and
  * the next clip opens. Clips come from a shared queue (POST
  * /annotation_tasks/claim/): each annotator gets the next clip nobody holds.
- * "Previous" walks back through the clips seen in this session. Optionally the
- * box label can be changed to another species of the project before answering. Box editing stays available but in
- * small controls; metadata, filters, maps and settings are hidden. */
+ * "Previous" walks back through the clips seen in this session. "Not sure" asks
+ * for a reason (tag "alasan"); "No" may name the species actually heard (tag
+ * "spesies_benar", a project species or "spesies lain"); the box label itself is
+ * never changed. Box editing stays available but in small controls; metadata, filters, maps and settings are hidden. */
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import classNames from "classnames";
@@ -30,15 +31,15 @@ import type {
   AnnotationProject,
   AnnotationTask,
   ClipAnnotation,
-  Tag,
 } from "@/lib/types";
-import { getTagClassNames, getTagColor } from "@/lib/utils/tags";
 
 import ClipAnnotationNotes from "../clip_annotations/ClipAnnotationNotes";
 import ClipAnnotationSpectrogram from "./AnnotationClip";
 
 export const ANSWER_KEY = "jawaban";
 export const SPECIES_KEY = "species";
+export const REASON_KEY = "alasan";
+export const TRUE_SPECIES_KEY = "spesies_benar";
 const ANSWERS = [
   {
     value: "ya",
@@ -261,6 +262,13 @@ export default function AnnotatorView({
   );
 }
 
+const REASONS = [
+  { value: "samar", label: "Suara samar / jauh", hotkey: "1" },
+  { value: "tumpang tindih", label: "Tumpang tindih dengan suara lain", hotkey: "2" },
+  { value: "mirip spesies lain", label: "Mirip spesies lain", hotkey: "3" },
+] as const;
+const OTHER_SPECIES = "spesies lain";
+
 function AnswerPanel({
   annotationProject,
   task,
@@ -274,14 +282,14 @@ function AnswerPanel({
   onDone: (task: AnnotationTask) => void;
   onSkip: () => void;
 }) {
-  const {
-    data = clipAnnotation,
-    refetch,
-    addSoundEventTag,
-    removeSoundEventTag,
-  } = useClipAnnotation({ uuid: clipAnnotation.uuid, clipAnnotation });
+  const { data = clipAnnotation, refetch } = useClipAnnotation({
+    uuid: clipAnnotation.uuid,
+    clipAnnotation,
+  });
   const [busy, setBusy] = useState(false);
-  const [showSpecies, setShowSpecies] = useState(false);
+  // second step: "tidak" asks (optionally) which species it was,
+  // "tidak yakin" asks (always) why
+  const [pending, setPending] = useState<null | "tidak" | "tidak yakin">(null);
 
   const soundEvents = data.sound_events ?? [];
   const labels = useMemo(() => {
@@ -291,19 +299,29 @@ function AnswerPanel({
         if (t.key === SPECIES_KEY) vals.add(t.value);
     return Array.from(vals);
   }, [soundEvents]);
-  const answer = data.tags?.find((t) => t.key === ANSWER_KEY)?.value;
+  const tagOf = (key: string) => data.tags?.find((t) => t.key === key)?.value;
+  const answer = tagOf(ANSWER_KEY);
+  const savedReason = tagOf(REASON_KEY);
+  const savedSpecies = tagOf(TRUE_SPECIES_KEY);
   const speciesTags = useMemo(
-    () => (annotationProject.tags ?? []).filter((t) => t.key === SPECIES_KEY),
-    [annotationProject.tags],
+    () =>
+      (annotationProject.tags ?? []).filter(
+        (t) => t.key === SPECIES_KEY && !labels.includes(t.value),
+      ),
+    [annotationProject.tags, labels],
   );
 
-  const handleAnswer = useCallback(
-    async (value: string) => {
+  const submit = useCallback(
+    async (
+      value: string,
+      opts: { reason?: string; trueSpecies?: string } = {},
+    ) => {
       if (busy) return;
       setBusy(true);
       try {
-        const updated = await api.annotationTasks.answer(task, value);
+        const updated = await api.annotationTasks.answer(task, value, opts);
         await refetch();
+        setPending(null);
         onDone(updated);
       } catch (e) {
         if (isAxiosError(e) && e.response?.status === 409) {
@@ -312,6 +330,7 @@ function AnswerPanel({
               "Klip ini sudah dialihkan ke anotator lain karena terlalu lama dibuka. Lanjut ke klip berikutnya.",
             ),
           );
+          setPending(null);
           onSkip();
         } else {
           toast.error(t("Gagal menyimpan jawaban. Coba lagi."));
@@ -323,118 +342,165 @@ function AnswerPanel({
     [busy, task, refetch, onDone, onSkip],
   );
 
-  const handleRelabel = useCallback(
-    async (tag: Tag) => {
-      if (busy) return;
-      setBusy(true);
-      try {
-        for (const se of soundEvents) {
-          for (const old of se.tags ?? []) {
-            if (old.key === SPECIES_KEY && old.value !== tag.value) {
-              await removeSoundEventTag.mutateAsync({
-                soundEventAnnotation: se,
-                tag: old,
-              });
-            }
-          }
-          if (
-            !(se.tags ?? []).some(
-              (t) => t.key === SPECIES_KEY && t.value === tag.value,
-            )
-          ) {
-            await addSoundEventTag.mutateAsync({
-              soundEventAnnotation: se,
-              tag,
-            });
-          }
-        }
-        setShowSpecies(false);
-        toast.success(t("Label diganti: {v}", { v: tag.value }));
-      } catch {
-        toast.error(t("Gagal mengganti label. Coba lagi."));
-      } finally {
-        setBusy(false);
+  const press = useCallback(
+    (key: "1" | "2" | "3") => {
+      if (pending === "tidak yakin") {
+        const r = REASONS.find((r) => r.hotkey === key);
+        if (r) submit("tidak yakin", { reason: r.value });
+        return;
       }
+      if (pending === "tidak") return;
+      if (key === "1") submit("ya");
+      else if (key === "2") setPending("tidak");
+      else setPending("tidak yakin");
     },
-    [busy, soundEvents, addSoundEventTag, removeSoundEventTag],
+    [pending, submit],
   );
 
-  useHotkeys("1", () => handleAnswer("ya"), [handleAnswer]);
-  useHotkeys("2", () => handleAnswer("tidak"), [handleAnswer]);
-  useHotkeys("3", () => handleAnswer("tidak yakin"), [handleAnswer]);
+  useHotkeys("1", () => press("1"), [press]);
+  useHotkeys("2", () => press("2"), [press]);
+  useHotkeys("3", () => press("3"), [press]);
+  useHotkeys("escape", () => setPending(null), []);
+  useHotkeys(
+    "enter",
+    () => {
+      if (pending === "tidak") submit("tidak");
+    },
+    [pending, submit],
+  );
 
   const labelText = labels.length > 0 ? labels.join(" / ") : t("(tanpa label)");
+  const savedText = answer
+    ? t(answer) +
+      (savedReason ? ` · ${t(savedReason)}` : "") +
+      (savedSpecies ? ` · ${savedSpecies === OTHER_SPECIES ? t("spesies lain (di luar daftar)") : savedSpecies}` : "")
+    : null;
+
+  const btn =
+    "rounded-lg px-4 py-2 text-base font-semibold shadow-sm disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-emerald-300";
 
   return (
     <>
       {/* the question and the answer buttons stay pinned to the bottom of the window */}
       <div className="sticky bottom-0 z-[60] -mx-1 flex flex-col gap-3 rounded-lg border border-stone-200 bg-white/95 p-4 shadow-[0_-6px_16px_-8px_rgba(0,0,0,0.25)] backdrop-blur dark:border-stone-700 dark:bg-stone-800/95">
-        <p className="text-lg">
-          {t("Apakah suara di dalam kotak adalah")}{" "}
-          <span className="font-bold">{labelText}</span>?
-        </p>
-        <div className="flex flex-row flex-wrap items-center gap-3">
-          {ANSWERS.map((a) => (
-            <button
-              key={a.value}
-              type="button"
-              disabled={busy}
-              onClick={() => handleAnswer(a.value)}
-              className={classNames(
-                "min-w-32 rounded-lg px-5 py-2.5 text-lg font-bold shadow-sm disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-emerald-300",
-                a.className,
-                answer === a.value &&
-                  "ring-4 ring-offset-2 ring-stone-900 dark:ring-stone-100",
-              )}
-            >
-              {t(a.label)}{" "}
-              <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
-                {a.hotkey}
-              </kbd>
-            </button>
-          ))}
-          {answer && (
-            <p className="text-sm text-stone-500 dark:text-stone-400">
-              {t('Jawaban tersimpan: "{a}".', { a: t(answer) })}
+        {pending === null && (
+          <>
+            <p className="text-lg">
+              {t("Apakah suara di dalam kotak adalah")}{" "}
+              <span className="font-bold">{labelText}</span>?
             </p>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800">
-        <button
-          type="button"
-          className="w-fit text-sm text-emerald-700 underline dark:text-emerald-300"
-          onClick={() => setShowSpecies((s) => !s)}
-        >
-          {showSpecies
-            ? t("Tutup")
-            : t("Yakin itu spesies lain? Ganti label kotak")}
-        </button>
-        {showSpecies && (
-          <div className="flex flex-row flex-wrap gap-2">
-            {speciesTags.map((t) => {
-              const cls = getTagClassNames(getTagColor(t).color, 1);
-              const current = labels.includes(t.value);
-              return (
+            <div className="flex flex-row flex-wrap items-center gap-3">
+              {ANSWERS.map((a) => (
                 <button
-                  key={t.value}
+                  key={a.value}
                   type="button"
-                  disabled={busy || current}
-                  onClick={() => handleRelabel(t)}
+                  disabled={busy}
+                  onClick={() => press(a.hotkey)}
                   className={classNames(
-                    "rounded-md border px-2 py-1 text-sm font-semibold disabled:opacity-60",
-                    cls.background,
-                    cls.text,
-                    cls.border,
-                    current && "ring-2 ring-stone-900",
+                    "min-w-32 rounded-lg px-5 py-2.5 text-lg font-bold shadow-sm disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-emerald-300",
+                    a.className,
+                    answer === a.value &&
+                      "ring-4 ring-offset-2 ring-stone-900 dark:ring-stone-100",
                   )}
                 >
-                  {t.value}
+                  {t(a.label)}{" "}
+                  <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
+                    {a.hotkey}
+                  </kbd>
                 </button>
-              );
-            })}
-          </div>
+              ))}
+              {savedText && (
+                <p className="text-sm text-stone-500 dark:text-stone-400">
+                  {t('Jawaban tersimpan: "{a}".', { a: savedText })}
+                </p>
+              )}
+            </div>
+          </>
         )}
+        {pending === "tidak yakin" && (
+          <>
+            <p className="text-lg">
+              <span className="font-bold">{t("Tidak yakin")}</span>
+              {": "}
+              {t("kenapa?")}
+            </p>
+            <div className="flex flex-row flex-wrap items-center gap-3">
+              {REASONS.map((r) => (
+                <button
+                  key={r.value}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => submit("tidak yakin", { reason: r.value })}
+                  className={classNames(btn, "bg-amber-500 hover:bg-amber-600 text-stone-900")}
+                >
+                  {t(r.label)}{" "}
+                  <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
+                    {r.hotkey}
+                  </kbd>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPending(null)}
+                className="text-sm text-stone-500 underline"
+              >
+                {t("Kembali")} <kbd className="[@media(hover:none)]:hidden">Esc</kbd>
+              </button>
+            </div>
+          </>
+        )}
+        {pending === "tidak" && (
+          <>
+            <p className="text-lg">
+              <span className="font-bold">{t("Tidak")}</span>
+              {". "}
+              {t("Tahu spesies apa yang sebenarnya terdengar? (boleh dilewati)")}
+            </p>
+            <div className="flex flex-row flex-wrap items-center gap-2">
+              {speciesTags.map((tag) => (
+                <button
+                  key={tag.value}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => submit("tidak", { trueSpecies: tag.value })}
+                  className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
+                >
+                  {tag.value}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => submit("tidak", { trueSpecies: OTHER_SPECIES })}
+                className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold italic hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
+              >
+                {t("spesies lain (di luar daftar)")}
+              </button>
+            </div>
+            <div className="flex flex-row flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => submit("tidak")}
+                className={classNames(btn, "bg-red-700 hover:bg-red-800 text-white")}
+              >
+                {t("Lewati, simpan Tidak")}{" "}
+                <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
+                  Enter
+                </kbd>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPending(null)}
+                className="text-sm text-stone-500 underline"
+              >
+                {t("Kembali")} <kbd className="[@media(hover:none)]:hidden">Esc</kbd>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+      <div className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800">
         <details className="text-sm">
           <summary className="cursor-pointer text-emerald-700 underline dark:text-emerald-300 w-fit">
             {t("Catatan (opsional)")}
