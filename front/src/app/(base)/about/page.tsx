@@ -35,31 +35,36 @@ const CHANGES: [string, string][] = [
   ],
 ];
 
+// The recorder behind the first project; its site links back to RIMBA.
+const MAARU_URL = "https://maaru.ikhwanuddin.com";
+const INTRO =
+  "RIMBA adalah platform anotasi bioakustik untuk rekaman suara hutan hujan Indonesia dan Asia Tenggara: mesin mendeteksi suara, manusia memastikan. Proyek pertamanya Way Canguk, Taman Nasional Bukit Barisan Selatan, Lampung, dengan rekaman dari perekam multikanal MAARU. Bagian dari proyek PhD di Dyson School of Design Engineering, Imperial College London, bersama Wildlife Conservation Society – Indonesia Program.";
+
 // RIMBA: where development is heading (also in the README, "Roadmap").
 const ROADMAP: [string, string][] = [
   [
     "Sekarang: Validasi Deteksi Way Canguk",
-    "Klip mono dan beam diacak dalam satu antrean, lalu jawaban diekspor untuk menghitung precision per metode dan per rentang skor.",
+    "Klip 6 detik dari deteksi BirdNET, dari mono dan dari beam, diambil per kelas skor lalu diacak dalam satu antrean, jadi anotator tidak tahu asal klipnya. Hasilnya precision per metode per rentang skor dan ambang skor per metode. Rancangan sampelnya dimatangkan bersama tim WCS.",
   ],
   [
     "Anotasi Penuh di RIMBA",
-    "Tahap Anotasi Penuh (dengar utuh rekaman pagi dan memberi kotak pada semua suara) juga dikerjakan di sini, dengan kotak usulan otomatis sebagai titik awal.",
+    "Tahap Anotasi Penuh Way Canguk (85 rekaman pagi didengar utuh) dikerjakan tim WCS di Raven, dengan kotak usulan otomatis sebagai titik awal. Berikutnya tahap ini dikerjakan di RIMBA, termasuk impor tabel Raven dan kotak usulan.",
   ],
   [
     "Mutu jawaban",
-    "Klip Tidak yakin dibahas bersama tim langsung di aplikasi, dikelompokkan menurut alasannya.",
+    "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak boleh menyimpan spesies yang sebenarnya terdengar. Berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.",
   ],
   [
     "Evaluasi model",
-    "Fitur evaluasi Whombat dihidupkan lagi: impor deteksi BirdNET dan Perch, precision dan recall per spesies, dan ambang skor per spesies.",
+    "Analisis Anotasi Penuh (PR-AUC per spesies pada skala jendela, rekaman, dan titik, mengikuti Metcalf dkk. 2026) masih berjalan sebagai skrip di luar RIMBA. Berikutnya fitur evaluasi Whombat dihidupkan lagi: deteksi BirdNET lalu Perch, precision, recall, dan ambang skor per spesies.",
   ],
   [
     "Nama spesies lokal",
-    "Nama Indonesia, nama ilmiah, dan padanan nama BirdNET dalam satu daftar spesies per situs.",
+    "Padanan nama spesies dari tabel WCS ke label BirdNET sudah dibuat untuk Way Canguk, termasuk spesies yang dipecah sesudah taksonomi BirdNET. Berikutnya nama Indonesia, nama ilmiah, dan nama BirdNET dalam satu daftar spesies per situs di RIMBA.",
   ],
   [
     "Audio multikanal dan spasial",
-    "Memutar tiap kanal dan beam perekam MAARU, menampilkan arah datang suara, dan peta titik rekam.",
+    "Perekam MAARU merekam dengan larik mikrofon, dan deteksi beam memakai 274 arah. Berikutnya memutar tiap kanal dan beam, menampilkan arah datang suara, dan peta titik rekam.",
   ],
   [
     "Situs dan lembaga lain",
@@ -71,7 +76,7 @@ const ROADMAP: [string, string][] = [
   ],
   [
     "Terbuka dan bisa dirujuk",
-    "Rilis bertag dengan DOI, serta ekspor ke format umum (AOEF, CSV, tabel seleksi Raven).",
+    "Kode RIMBA terbuka di GitHub dengan rilis bertag. Berikutnya DOI untuk tiap rilis dan ekspor jawaban ke CSV dan tabel seleksi Raven.",
   ],
 ];
 
@@ -87,9 +92,18 @@ export default function Page() {
             Analysis
           </p>
           <p className="text-lg">
-            {t(
-              "RIMBA adalah platform anotasi bioakustik untuk rekaman suara hutan hujan Indonesia dan Asia Tenggara: mesin mendeteksi suara, manusia memastikan. Proyek pertamanya Way Canguk, Taman Nasional Bukit Barisan Selatan, Lampung, dengan rekaman dari perekam multikanal MAARU. Bagian dari proyek PhD di Dyson School of Design Engineering, Imperial College London, bersama Wildlife Conservation Society – Indonesia Program.",
-            )}
+            {t(INTRO)
+              .split("MAARU")
+              .map((part, i) => (
+                <span key={i}>
+                  {i > 0 && (
+                    <a className="underline" href={MAARU_URL}>
+                      MAARU
+                    </a>
+                  )}
+                  {part}
+                </span>
+              ))}
           </p>
           <section className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-700 dark:bg-stone-800">
             <div className="flex flex-wrap items-baseline justify-between gap-2">

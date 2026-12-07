@@ -75,23 +75,23 @@ const EN: Record<string, string> = {
     "RIMBA grows with the needs of the research. Whombat features that are hidden for now remain in the code and can be switched back on when needed.",
   "Sekarang: Validasi Deteksi Way Canguk":
     "Now: Way Canguk Detection Validation",
-  "Klip mono dan beam diacak dalam satu antrean, lalu jawaban diekspor untuk menghitung precision per metode dan per rentang skor.":
-    "Mono and beam clips shuffled in one queue, with answers exported to compute precision per method and per score range.",
+  "Klip 6 detik dari deteksi BirdNET, dari mono dan dari beam, diambil per kelas skor lalu diacak dalam satu antrean, jadi anotator tidak tahu asal klipnya. Hasilnya precision per metode per rentang skor dan ambang skor per metode. Rancangan sampelnya dimatangkan bersama tim WCS.":
+    "6-second clips of BirdNET detections, from mono and from the beams, sampled per score band and shuffled in one queue, so annotators do not know where a clip came from. The result is precision per method per score range and a score threshold per method. The sampling design is being settled with the WCS team.",
   "Anotasi Penuh di RIMBA": "Full Annotation in RIMBA",
-  "Tahap Anotasi Penuh (dengar utuh rekaman pagi dan memberi kotak pada semua suara) juga dikerjakan di sini, dengan kotak usulan otomatis sebagai titik awal.":
-    "The Full Annotation stage (listening to whole dawn recordings and boxing every sound) done here too, starting from automatic candidate boxes.",
+  "Tahap Anotasi Penuh Way Canguk (85 rekaman pagi didengar utuh) dikerjakan tim WCS di Raven, dengan kotak usulan otomatis sebagai titik awal. Berikutnya tahap ini dikerjakan di RIMBA, termasuk impor tabel Raven dan kotak usulan.":
+    "The Way Canguk Full Annotation stage (85 dawn recordings listened to in full) was done by the WCS team in Raven, starting from automatic candidate boxes. Next, this stage moves into RIMBA, including import of Raven tables and candidate boxes.",
   "Mutu jawaban": "Answer quality",
-  "Klip Tidak yakin dibahas bersama tim langsung di aplikasi, dikelompokkan menurut alasannya.":
-    "Not sure clips discussed with the team inside the app, grouped by their reason.",
+  "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak boleh menyimpan spesies yang sebenarnya terdengar. Berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.":
+    "Every Not sure answer already stores its reason, and every No may store the species actually heard. Next, a page where the team discusses Not sure clips, grouped by reason.",
   "Evaluasi model": "Model evaluation",
-  "Fitur evaluasi Whombat dihidupkan lagi: impor deteksi BirdNET dan Perch, precision dan recall per spesies, dan ambang skor per spesies.":
-    "Whombat's evaluation features back on: import BirdNET and Perch detections, precision and recall per species, and score thresholds per species.",
+  "Analisis Anotasi Penuh (PR-AUC per spesies pada skala jendela, rekaman, dan titik, mengikuti Metcalf dkk. 2026) masih berjalan sebagai skrip di luar RIMBA. Berikutnya fitur evaluasi Whombat dihidupkan lagi: deteksi BirdNET lalu Perch, precision, recall, dan ambang skor per spesies.":
+    "The Full Annotation analysis (PR-AUC per species at window, recording and point scale, after Metcalf et al. 2026) still runs as scripts outside RIMBA. Next, Whombat's evaluation features come back: BirdNET and then Perch detections, precision, recall and score thresholds per species.",
   "Nama spesies lokal": "Local species names",
-  "Nama Indonesia, nama ilmiah, dan padanan nama BirdNET dalam satu daftar spesies per situs.":
-    "Indonesian, scientific and BirdNET names matched in one species list per site.",
+  "Padanan nama spesies dari tabel WCS ke label BirdNET sudah dibuat untuk Way Canguk, termasuk spesies yang dipecah sesudah taksonomi BirdNET. Berikutnya nama Indonesia, nama ilmiah, dan nama BirdNET dalam satu daftar spesies per situs di RIMBA.":
+    "A crosswalk from the species names in the WCS tables to BirdNET labels exists for Way Canguk, including species split after the BirdNET taxonomy. Next, Indonesian, scientific and BirdNET names in one species list per site inside RIMBA.",
   "Audio multikanal dan spasial": "Multichannel and spatial audio",
-  "Memutar tiap kanal dan beam perekam MAARU, menampilkan arah datang suara, dan peta titik rekam.":
-    "Play each channel and beam of the MAARU recorders, show where a sound came from, and map the recording points.",
+  "Perekam MAARU merekam dengan larik mikrofon, dan deteksi beam memakai 274 arah. Berikutnya memutar tiap kanal dan beam, menampilkan arah datang suara, dan peta titik rekam.":
+    "MAARU recorders use a microphone array, and beam detections use 274 directions. Next, playing each channel and beam, showing where a sound came from, and mapping the recording points.",
   "Situs dan lembaga lain": "More sites and partners",
   "Proyek untuk hutan lain di Indonesia dan Asia Tenggara, dengan peran admin per proyek.":
     "Projects for other forests in Indonesia and Southeast Asia, with admin roles per project.",
@@ -99,8 +99,8 @@ const EN: Record<string, string> = {
   "Sesi latihan dari klip yang sudah terverifikasi, supaya anggota tim baru cepat mengenali suara.":
     "Practice sessions from verified clips, so new team members learn the sounds quickly.",
   "Terbuka dan bisa dirujuk": "Open and citable",
-  "Rilis bertag dengan DOI, serta ekspor ke format umum (AOEF, CSV, tabel seleksi Raven).":
-    "Tagged releases with a DOI, and export to common formats (AOEF, CSV, Raven selection tables).",
+  "Kode RIMBA terbuka di GitHub dengan rilis bertag. Berikutnya DOI untuk tiap rilis dan ekspor jawaban ke CSV dan tabel seleksi Raven.":
+    "RIMBA's code is open on GitHub with tagged releases. Next, a DOI for each release and export of answers to CSV and Raven selection tables.",
 
   "RIMBA dibangun di atas": "RIMBA is built on",
   "0.9.0 karya Santiago Martínez Balvanera dkk., alat anotasi audio sumber terbuka berlisensi GPL-3.0. RIMBA memakai lisensi yang sama;":

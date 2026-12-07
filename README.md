@@ -77,28 +77,22 @@ interface, and a deployment recipe with email sign-in (Cloudflare Access) and da
 RIMBA grows with the research. Whombat features that are hidden now stay in the code and come
 back when a project needs them.
 
-1. **Now: Way Canguk Detection Validation.** Mono and beam clips shuffled in one queue; answers
-   exported to compute precision per method and per score range.
-2. **Full Annotation in RIMBA.** Whole dawn recordings annotated here too, starting from automatic
-   candidate boxes, so both ground-truth stages live in one place.
-3. **Answer quality.** Not sure clips discussed with the team inside the app, grouped by their reason.
-4. **Model evaluation.** Whombat's evaluation back on: import BirdNET and Perch detections,
-   precision and recall per species, per-species score thresholds.
-5. **Local species names.** Indonesian, scientific and BirdNET names matched in one species list
-   per site.
-6. **Multichannel and spatial audio.** Play each MAARU channel and beam, show direction of
-   arrival, map the recording points.
-7. **More sites and partners.** Projects for other forests in Indonesia and Southeast Asia, with
-   admin roles per project.
-8. **Annotator practice.** Practice sessions from verified clips for new team members.
-9. **Open and citable.** Tagged releases with a DOI; export to AOEF, CSV and Raven selection tables.
+1. **Now: Way Canguk Detection Validation.** 6-second clips of BirdNET detections, from mono and from the beams, sampled per score band and shuffled in one queue, so annotators do not know where a clip came from. The result is precision per method per score range and a score threshold per method. The sampling design is being settled with the WCS team.
+2. **Full Annotation in RIMBA.** The Way Canguk Full Annotation stage (85 dawn recordings listened to in full) was done by the WCS team in Raven, starting from automatic candidate boxes. Next, this stage moves into RIMBA, including import of Raven tables and candidate boxes.
+3. **Answer quality.** Every Not sure answer already stores its reason, and every No may store the species actually heard. Next, a page where the team discusses Not sure clips, grouped by reason.
+4. **Model evaluation.** The Full Annotation analysis (PR-AUC per species at window, recording and point scale, after Metcalf et al. 2026) still runs as scripts outside RIMBA. Next, Whombat's evaluation features come back: BirdNET and then Perch detections, precision, recall and score thresholds per species.
+5. **Local species names.** A crosswalk from the species names in the WCS tables to BirdNET labels exists for Way Canguk, including species split after the BirdNET taxonomy. Next, Indonesian, scientific and BirdNET names in one species list per site inside RIMBA.
+6. **Multichannel and spatial audio.** MAARU recorders use a microphone array, and beam detections use 274 directions. Next, playing each channel and beam, showing where a sound came from, and mapping the recording points.
+7. **More sites and partners.** Projects for other forests in Indonesia and Southeast Asia, with admin roles per project.
+8. **Annotator practice.** Practice sessions from verified clips, so new team members learn the sounds quickly.
+9. **Open and citable.** RIMBA's code is open on GitHub with tagged releases. Next, a DOI for each release and export of answers to CSV and Raven selection tables.
 
 ## Install and run
 
 Each release has a wheel with the front end built in:
 
 ```bash
-uv tool install --python 3.12 https://github.com/ikhwanuddin/rimba/releases/download/v0.9.1/rimba-0.9.1-py3-none-any.whl
+uv tool install --python 3.12 https://github.com/ikhwanuddin/rimba/releases/download/v0.9.2/rimba-0.9.2-py3-none-any.whl
 RIMBA_DATA_DIR=~/rimba-data rimba
 ```
 
