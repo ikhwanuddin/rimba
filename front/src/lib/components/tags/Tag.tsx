@@ -8,6 +8,7 @@ import { CloseIcon } from "@/lib/components/icons";
 
 import type { Tag } from "@/lib/types";
 import { COLOR_NAMES, LEVELS, getTagClassNames } from "@/lib/utils/tags";
+import { tagKey, tagValue } from "@/lib/i18n";
 
 /** A Tag.
  * Will display a tag. The aspect can be customized by specifying
@@ -64,7 +65,7 @@ export default function Tag({
         <span
           className={classnames("font-normal", !wrapText && "min-w-fit shrink")}
         >
-          {tag.key}
+          {tagKey(tag.key)}
         </span>
         <span
           className={classnames(
@@ -72,7 +73,7 @@ export default function Tag({
             wrapText ? "break-words" : "flex-1 grow truncate",
           )}
         >
-          {tag.value}
+          {tagValue(tag.value)}
         </span>
       </button>
     </div>

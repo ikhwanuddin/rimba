@@ -21,6 +21,7 @@ import {
 
 import { t } from "@/lib/i18n";
 import type { RecordingFilter } from "@/lib/types";
+import { tagText } from "@/lib/i18n";
 
 // TODO: Create custom filter for integer, date, time, tags and boolean values
 const recordingFilterDefs: FilterDef<RecordingFilter>[] = [
@@ -126,7 +127,7 @@ const recordingFilterDefs: FilterDef<RecordingFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Tag"
-        value={`${value.key}: ${value.value}`}
+        value={tagText(value)}
         onRemove={clear}
       />
     ),

@@ -14,6 +14,7 @@ import {
 } from "@/lib/components/icons";
 
 import type { AnnotationTaskFilter } from "@/lib/types";
+import { tagText } from "@/lib/i18n";
 
 const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
   {
@@ -77,7 +78,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Sound Event Tag"
-        value={`${value.key}: ${value.value}`}
+        value={tagText(value)}
         onRemove={clear}
       />
     ),
@@ -113,7 +114,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Recording Tag"
-        value={`${value.key}: ${value.value}`}
+        value={tagText(value)}
         onRemove={clear}
       />
     ),

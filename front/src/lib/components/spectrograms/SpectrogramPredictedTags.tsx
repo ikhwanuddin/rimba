@@ -11,6 +11,7 @@ import {
   type TagGroup,
   getTagClassNames,
 } from "@/lib/utils/tags";
+import { tagKey, tagValue } from "@/lib/i18n";
 
 export default function SpectrogramPredictedTags({
   tags,
@@ -78,9 +79,9 @@ export function SpectrogramPredictedTag({
         <span className={classNames(SPAN_CLASS, confidenceClassNames.text)}>
           {Math.round(score * 100)}%
         </span>
-        <span className={SPAN_CLASS}>{tag.key}</span>
+        <span className={SPAN_CLASS}>{tagKey(tag.key)}</span>
         <span className={classNames(SPAN_CLASS, "group-hover:underline")}>
-          {tag.value}
+          {tagValue(tag.value)}
         </span>
       </button>
     </span>

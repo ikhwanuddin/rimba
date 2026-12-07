@@ -6,7 +6,6 @@ import { CloseIcon } from "@/lib/components/icons";
 
 import useElementSize from "@/lib/hooks/utils/useElementSize";
 
-import { t } from "@/lib/i18n";
 import type {
   Dimensions,
   SoundEventAnnotation,
@@ -28,6 +27,7 @@ import {
 } from "@/lib/utils/tags";
 
 import AddTagButton from "../tags/AddTagButton";
+import { t, tagText, tagValue } from "@/lib/i18n";
 
 export default function SpectrogramTags({
   children,
@@ -156,7 +156,7 @@ export function SpectrogramTag({
   const cls = getTagClassNames(color.color, color.level);
   return (
     <span
-      title={`${tag.key}: ${tag.value}`}
+      title={tagText(tag)}
       className="flex flex-row gap-1.5 items-center py-0.5 px-1.5 text-xs font-semibold whitespace-nowrap rounded-md border shadow w-fit bg-white/95 border-stone-300 text-stone-900"
     >
       <span
@@ -165,11 +165,11 @@ export function SpectrogramTag({
           cls.border,
         )}
       />
-      {tag.value}
+      {tagValue(tag.value)}
       {!disabled && (
         <button
           type="button"
-          aria-label={`Remove ${tag.value}`}
+          aria-label={t("Hapus {v}", { v: tagValue(tag.value) })}
           className="text-stone-500 hover:text-red-600"
           onClick={onClick}
         >

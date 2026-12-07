@@ -214,6 +214,7 @@ const EN: Record<string, string> = {
   "Mode gambar kotak: klik di spektrogram untuk membuat kotak baru.":
     "Draw mode: click on the spectrogram to make a new box.",
   "Hapus kotak": "Delete box",
+  "Hapus {v}": "Remove {v}",
   "Mode hapus: klik kotak untuk menghapusnya.":
     "Delete mode: click a box to delete it.",
   Perbesar: "Zoom",

@@ -4,6 +4,7 @@ import { TagFilter } from "@/lib/components/filters/Filters";
 import { TagIcon } from "@/lib/components/icons";
 
 import type { SoundEventAnnotationFilter } from "@/lib/types";
+import { tagText } from "@/lib/i18n";
 
 const soundEventAnnotationFilterDef: FilterDef<SoundEventAnnotationFilter>[] = [
   {
@@ -12,7 +13,7 @@ const soundEventAnnotationFilterDef: FilterDef<SoundEventAnnotationFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Tag"
-        value={`${value.key}: ${value.value}`}
+        value={tagText(value)}
         onRemove={clear}
       />
     ),

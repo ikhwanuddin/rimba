@@ -7,7 +7,7 @@ import {
 import Alert from "@/lib/components/ui/Alert";
 import Button from "@/lib/components/ui/Button";
 
-import { t } from "@/lib/i18n";
+import { localized, t } from "@/lib/i18n";
 import type { Dataset } from "@/lib/types";
 
 export default function DatasetActions({
@@ -59,7 +59,7 @@ function DeleteDataset({
         return (
           <>
             <div className="flex flex-col gap-2 text-center">
-              <h2 className="p-4 font-extrabold text-center">{dataset.name}</h2>
+              <h2 className="p-4 font-extrabold text-center">{localized(dataset.name)}</h2>
               <p>
                 {t(
                   "Tindakan ini tidak bisa dibatalkan. Semua berkas audio di kumpulan ini terhapus permanen, beserta anotasi, catatan, dan label yang terkait.",

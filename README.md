@@ -21,8 +21,11 @@ Program. That ground truth has two stages:
   beamformed audio are checked clip by clip (Yes / No / Not sure). It gives precision per
   method and per score range. This is what RIMBA runs today.
 
-Project names, descriptions and annotator instructions can hold both languages: Indonesian
-first, then a line `=== EN ===`, then English. RIMBA shows the part for the interface language.
+Project and dataset names, descriptions and annotator instructions can hold both languages:
+Indonesian first, then `=== EN ===`, then English. In long texts the separator stands on its own
+line; in one-line names it goes inline (`Uji Bagian 2 === EN === Part 2 test`). RIMBA shows the
+part for the interface language. The answer labels (`jawaban`, `alasan`, `spesies_benar` and
+their values) are stored once in Indonesian and shown in the interface language.
 
 ## Built on Whombat
 
@@ -95,7 +98,7 @@ back when a project needs them.
 Each release has a wheel with the front end built in:
 
 ```bash
-uv tool install --python 3.12 https://github.com/ikhwanuddin/rimba/releases/download/v0.9.0/rimba-0.9.0-py3-none-any.whl
+uv tool install --python 3.12 https://github.com/ikhwanuddin/rimba/releases/download/v0.9.1/rimba-0.9.1-py3-none-any.whl
 RIMBA_DATA_DIR=~/rimba-data rimba
 ```
 

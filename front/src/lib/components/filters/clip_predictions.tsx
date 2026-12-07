@@ -4,6 +4,7 @@ import { TagFilter } from "@/lib/components/filters/Filters";
 import { TagIcon } from "@/lib/components/icons";
 
 import type { ClipPredictionFilter } from "@/lib/types";
+import { tagText } from "@/lib/i18n";
 
 const clipPredictionFilterDef: FilterDef<ClipPredictionFilter>[] = [
   {
@@ -12,7 +13,7 @@ const clipPredictionFilterDef: FilterDef<ClipPredictionFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Clip Tag"
-        value={`${value.tag.key}: ${value.tag.value}`}
+        value={tagText(value.tag)}
         onRemove={clear}
       />
     ),
@@ -30,7 +31,7 @@ const clipPredictionFilterDef: FilterDef<ClipPredictionFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Sound Event Tag"
-        value={`${value.tag.key}: ${value.tag.value}`}
+        value={tagText(value.tag)}
         onRemove={clear}
       />
     ),

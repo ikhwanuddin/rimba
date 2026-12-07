@@ -44,13 +44,55 @@ export function t(
   return out;
 }
 
+/*
+ * Tag labels are data: they are stored once (in Indonesian for RIMBA's own
+ * answer tags, in English for BirdNET species names) and only displayed in the
+ * interface language. Stored keys and values never change; unknown ones are
+ * shown as they are.
+ */
+const TAG_KEYS: Record<string, { id: string; en: string }> = {
+  jawaban: { id: "jawaban", en: "answer" },
+  alasan: { id: "alasan", en: "reason" },
+  spesies_benar: { id: "spesies benar", en: "true species" },
+  species: { id: "spesies", en: "species" },
+};
+const TAG_VALUES: Record<string, { id: string; en: string }> = {
+  ya: { id: "ya", en: "yes" },
+  tidak: { id: "tidak", en: "no" },
+  "tidak yakin": { id: "tidak yakin", en: "not sure" },
+  samar: { id: "samar / jauh", en: "faint / distant" },
+  "tumpang tindih": { id: "tumpang tindih", en: "overlapping" },
+  "mirip spesies lain": { id: "mirip spesies lain", en: "similar to another species" },
+  "spesies lain": { id: "spesies lain (di luar daftar)", en: "another species (not in the list)" },
+  "tidak dikenal": { id: "tidak dikenal", en: "unknown" },
+  "bukan burung": { id: "bukan burung", en: "not a bird" },
+};
+
+/** Display name of a tag key in the interface language. */
+export function tagKey(key: string): string {
+  return TAG_KEYS[key]?.[lang] ?? key;
+}
+
+/** Display name of a tag value in the interface language. */
+export function tagValue(value: string): string {
+  return TAG_VALUES[value]?.[lang] ?? value;
+}
+
+/** "key: value" for titles and filter chips. */
+export function tagText(tag: { key: string; value: string }): string {
+  return `${tagKey(tag.key)}: ${tagValue(tag.value)}`;
+}
+
 /**
  * Pick one language from a two-language project text (name, description,
- * instructions): Indonesian first, then a line "=== EN ===", then English.
- * Texts without that line are shown as they are.
+ * instructions): Indonesian first, then "=== EN ===", then English. The
+ * separator may stand on its own line or inline. Texts without it are shown
+ * as they are.
  */
 export function localized(text: string): string {
-  const parts = text.split(/\n?^=== EN ===$\n?/m);
+  // Long texts put "=== EN ===" on its own line; one-line names (title fields
+  // cannot hold a newline) use it inline: "Uji Bagian 2 === EN === Part 2 test".
+  const parts = text.split(/\s*=== EN ===\s*/);
   if (parts.length < 2) return text;
   return (lang === "en" ? parts[1] : parts[0]).trim();
 }

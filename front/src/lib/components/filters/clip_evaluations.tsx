@@ -6,6 +6,7 @@ import { FloatFilter, TagFilter } from "@/lib/components/filters/Filters";
 import { ScoreIcon, TagIcon } from "@/lib/components/icons";
 
 import type { ClipEvaluationFilter } from "@/lib/types";
+import { tagText } from "@/lib/i18n";
 
 const clipEvaluationFilterDef: FilterDef<ClipEvaluationFilter>[] = [
   {
@@ -14,7 +15,7 @@ const clipEvaluationFilterDef: FilterDef<ClipEvaluationFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Predicted Tag"
-        value={`${value.tag.key}: ${value.tag.value}`}
+        value={tagText(value.tag)}
         onRemove={clear}
       />
     ),
@@ -34,7 +35,7 @@ const clipEvaluationFilterDef: FilterDef<ClipEvaluationFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="True Tag"
-        value={`${value.key}: ${value.value}`}
+        value={tagText(value)}
         onRemove={clear}
       />
     ),

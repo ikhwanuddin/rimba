@@ -4,6 +4,7 @@ import { TagFilter } from "@/lib/components/filters/Filters";
 import { TagIcon } from "@/lib/components/icons";
 
 import type { ClipAnnotationFilter } from "@/lib/types";
+import { tagText } from "@/lib/i18n";
 
 const clipAnnotationFilterDef: FilterDef<ClipAnnotationFilter>[] = [
   {
@@ -12,7 +13,7 @@ const clipAnnotationFilterDef: FilterDef<ClipAnnotationFilter>[] = [
     render: ({ value, clear }) => (
       <FilterBadge
         field="Clip Tag"
-        value={`${value.key}: ${value.value}`}
+        value={tagText(value)}
         onRemove={clear}
       />
     ),

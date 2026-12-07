@@ -26,7 +26,7 @@ import api from "@/app/api";
 import useAnnotationTagPallete from "@/lib/hooks/annotation/useAnnotationTagPalette";
 
 import type { Claim } from "@/lib/api/annotation_tasks";
-import { localized, t } from "@/lib/i18n";
+import { localized, t, tagValue } from "@/lib/i18n";
 import type {
   AnnotationProject,
   AnnotationTask,
@@ -371,9 +371,9 @@ function AnswerPanel({
 
   const labelText = labels.length > 0 ? labels.join(" / ") : t("(tanpa label)");
   const savedText = answer
-    ? t(answer) +
-      (savedReason ? ` · ${t(savedReason)}` : "") +
-      (savedSpecies ? ` · ${savedSpecies === OTHER_SPECIES ? t("spesies lain (di luar daftar)") : savedSpecies}` : "")
+    ? tagValue(answer) +
+      (savedReason ? ` · ${tagValue(savedReason)}` : "") +
+      (savedSpecies ? ` · ${tagValue(savedSpecies)}` : "")
     : null;
 
   const btn =
@@ -465,7 +465,7 @@ function AnswerPanel({
                   onClick={() => submit("tidak", { trueSpecies: tag.value })}
                   className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
                 >
-                  {tag.value}
+                  {tagValue(tag.value)}
                 </button>
               ))}
               <button

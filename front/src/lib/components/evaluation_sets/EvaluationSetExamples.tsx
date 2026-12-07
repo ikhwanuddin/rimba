@@ -16,6 +16,7 @@ import type {
   AnnotationTask,
   EvaluationSet,
 } from "@/lib/types";
+import { localized } from "@/lib/i18n";
 
 function SelectAnnotationProject({
   selected,
@@ -137,7 +138,7 @@ function ReviewExamples({
         <li>
           Examples selected from:{" "}
           <span className="text-emerald-700 dark:text-emerald-400">
-            {project.name}
+            {localized(project.name)}
           </span>
         </li>
         <li>

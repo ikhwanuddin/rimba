@@ -6,6 +6,7 @@ import useDatasets from "@/app/hooks/api/useDatasets";
 import Search from "@/lib/components/search/Search";
 
 import type { Dataset } from "@/lib/types";
+import { localized } from "@/lib/i18n";
 
 export default function DatasetSearch({
   selected,
@@ -39,14 +40,14 @@ export default function DatasetSearch({
       value={selected}
       options={items}
       fields={["name", "description"]}
-      displayValue={(dataset) => dataset.name}
+      displayValue={(dataset) => localized(dataset.name)}
       getOptionKey={(dataset) => dataset.uuid}
       onChangeSearch={onChangeSearch}
       onSelect={onSelect}
       showMax={showMax}
       isLoading={isLoading}
     >
-      {(dataset) => <Item key={dataset.uuid}>{dataset.name}</Item>}
+      {(dataset) => <Item key={dataset.uuid}>{localized(dataset.name)}</Item>}
     </Search>
   );
 }
