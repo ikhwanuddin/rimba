@@ -66,6 +66,8 @@ const TAG_VALUES: Record<string, { id: string; en: string }> = {
   "spesies lain": { id: "spesies lain (di luar daftar)", en: "another species (not in the list)" },
   "tidak dikenal": { id: "tidak dikenal", en: "unknown" },
   "bukan burung": { id: "bukan burung", en: "not a bird" },
+  "tidak tahu": { id: "burung, spesies tidak tahu", en: "bird, species unknown" },
+  "tidak ada suara": { id: "tidak ada suara", en: "no sound" },
 };
 
 /** Display name of a tag key in the interface language. */

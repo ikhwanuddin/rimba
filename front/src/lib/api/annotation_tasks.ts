@@ -16,6 +16,7 @@ const DEFAULT_ENDPOINTS = {
   claim: "/api/v1/annotation_tasks/claim/",
   answer: "/api/v1/annotation_tasks/answer/",
   progress: "/api/v1/annotation_tasks/progress/",
+  recent: "/api/v1/annotation_tasks/recent/",
 };
 
 export const ProgressSchema = z.object({
@@ -32,6 +33,13 @@ export const ProgressSchema = z.object({
   my_answers: z.record(z.number()),
 });
 export type Progress = z.infer<typeof ProgressSchema>;
+
+/* RIMBA: values given before for an answer field (autocomplete), newest first. */
+export const RecentSchema = z.object({
+  mine: z.array(z.string()),
+  team: z.array(z.string()),
+});
+export type Recent = z.infer<typeof RecentSchema>;
 
 /* RIMBA: clip given by the shared queue, with progress numbers. */
 export const ClaimSchema = z.object({
@@ -191,10 +199,21 @@ export function registerAnnotationTasksAPI(
     return ProgressSchema.parse(response.data);
   }
 
+  async function recent(
+    annotationProjectUuid: string,
+    key: "alasan" | "spesies_benar",
+  ): Promise<Recent> {
+    const response = await instance.get(endpoints.recent, {
+      params: { annotation_project_uuid: annotationProjectUuid, key },
+    });
+    return RecentSchema.parse(response.data);
+  }
+
   return {
     claim,
     answer,
     progress,
+    recent,
     createMany,
     getMany,
     get: getAnnotationTask,

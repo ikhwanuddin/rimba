@@ -81,8 +81,8 @@ const EN: Record<string, string> = {
   "Tahap Anotasi Penuh Way Canguk (85 rekaman pagi didengar utuh) dikerjakan tim WCS di Raven, dengan kotak usulan otomatis sebagai titik awal. Berikutnya tahap ini dikerjakan di RIMBA, termasuk impor tabel Raven dan kotak usulan.":
     "The Way Canguk Full Annotation stage (85 dawn recordings listened to in full) was done by the WCS team in Raven, starting from automatic candidate boxes. Next, this stage moves into RIMBA, including import of Raven tables and candidate boxes.",
   "Mutu jawaban": "Answer quality",
-  "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak boleh menyimpan spesies yang sebenarnya terdengar. Berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.":
-    "Every Not sure answer already stores its reason, and every No may store the species actually heard. Next, a page where the team discusses Not sure clips, grouped by reason.",
+  "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak menyimpan apa yang sebenarnya terdengar, sehingga salah deteksi bisa dipisah menjadi spesies lain, bukan burung, atau tanpa suara. Berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.":
+    "Every Not sure answer already stores its reason, and every No stores what was actually heard, so false detections split into another species, not a bird, or no sound. Next, a page where the team discusses Not sure clips, grouped by reason.",
   "Evaluasi model": "Model evaluation",
   "Analisis Anotasi Penuh (PR-AUC per spesies pada skala jendela, rekaman, dan titik, mengikuti Metcalf dkk. 2026) masih berjalan sebagai skrip di luar RIMBA. Berikutnya fitur evaluasi Whombat dihidupkan lagi: deteksi BirdNET lalu Perch, precision, recall, dan ambang skor per spesies.":
     "The Full Annotation analysis (PR-AUC per species at window, recording and point scale, after Metcalf et al. 2026) still runs as scripts outside RIMBA. Next, Whombat's evaluation features come back: BirdNET and then Perch detections, precision, recall and score thresholds per species.",
@@ -108,8 +108,8 @@ const EN: Record<string, string> = {
   "kode sumbernya terbuka": "its source code is open",
   ". Yang berbeda dari Whombat:": ". What differs from Whombat:",
   "Satu pertanyaan per klip": "One question per clip",
-  "Halaman anotasi hanya menanyakan apakah suara di dalam kotak adalah spesies yang tertulis. Jawabannya Ya, Tidak, atau Tidak yakin (tombol 1, 2, 3). Tidak yakin selalu disertai alasannya; sesudah Tidak, spesies yang sebenarnya terdengar boleh dipilih. Label kotak tidak diubah.":
-    "The annotation page only asks whether the sound in the box is the species written on it. The answer is Yes, No or Not sure (keys 1, 2, 3). Not sure always comes with its reason; after No, the species actually heard may be picked. The box label is never changed.",
+  "Halaman anotasi hanya menanyakan apakah suara di dalam kotak adalah spesies yang tertulis. Jawabannya Ya, Tidak, atau Tidak yakin (tombol 1, 2, 3). Tidak yakin selalu disertai alasannya, dipilih atau diketik. Tidak selalu disertai apa yang sebenarnya terdengar: nama spesies (dipilih atau diketik, dengan saran dari isian terakhirmu), burung yang tidak dikenal, bukan suara burung, atau tidak ada suara. Label kotak tidak diubah.":
+    "The annotation page only asks whether the sound in the box is the species written on it. The answer is Yes, No or Not sure (keys 1, 2, 3). Not sure always comes with its reason, picked or typed. No always comes with what was actually heard: a species name (picked or typed, with suggestions from your recent entries), an unknown bird, not a bird sound, or no sound. The box label is never changed.",
   "Antrean klip bersama": "Shared clip queue",
   "Setiap anotator mendapat klip berikutnya yang belum dijawab dan tidak sedang dibuka orang lain, jadi satu klip dijawab satu orang. Klip yang dibuka tetapi tidak dijawab dalam 30 menit kembali ke antrean.":
     "Each annotator gets the next clip that is unanswered and not open by someone else, so each clip is answered by one person. A clip opened but not answered within 30 minutes goes back to the queue.",
@@ -183,7 +183,8 @@ const EN: Record<string, string> = {
   "Gagal menyimpan jawaban. Coba lagi.":
     "Could not save the answer. Try again.",
   "(tanpa label)": "(no label)",
-  "kenapa?": "why?",
+  "kenapa? Pilih salah satu atau ketik alasanmu.": "why? Pick one or type your reason.",
+  "atau ketik alasan lain…": "or type another reason…",
   "Suara samar / jauh": "Faint / distant sound",
   "Tumpang tindih dengan suara lain": "Overlaps with other sounds",
   "Mirip spesies lain": "Similar to another species",
@@ -191,10 +192,13 @@ const EN: Record<string, string> = {
   "tumpang tindih": "overlapping",
   "mirip spesies lain": "similar to another species",
   Kembali: "Back",
-  "Tahu spesies apa yang sebenarnya terdengar? (boleh dilewati)":
-    "Do you know which species was actually heard? (optional)",
-  "spesies lain (di luar daftar)": "another species (not in the list)",
-  "Lewati, simpan Tidak": "Skip, save No",
+  "Kalau bukan {s}, apa yang terdengar di dalam kotak?":
+    "If not {s}, what is heard inside the box?",
+  "Burung lain, spesiesnya tidak tahu": "Another bird, species unknown",
+  "Bukan suara burung": "Not a bird sound",
+  "Tidak ada suara di kotak": "No sound in the box",
+  "atau ketik nama spesies yang terdengar…": "or type the species heard…",
+  "pernah kamu pakai": "used by you before",
   "Catatan (opsional)": "Note (optional)",
   "Belum ada kotak terpilih; klik kotak untuk melihat detailnya.":
     "No box selected; click a box to see its details.",

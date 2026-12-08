@@ -5,10 +5,10 @@
  * ("jawaban": "ya" | "tidak" | "tidak yakin"), the task is marked completed and
  * the next clip opens. Clips come from a shared queue (POST
  * /annotation_tasks/claim/): each annotator gets the next clip nobody holds.
- * "Previous" walks back through the clips seen in this session. "Not sure" asks
- * for a reason (tag "alasan"); "No" may name the species actually heard (tag
- * "spesies_benar", a project species or "spesies lain"); the box label itself is
- * never changed. Box editing stays available but in small controls; metadata, filters, maps and settings are hidden. */
+ * "Previous" walks back through the clips seen in this session. "Not sure" needs
+ * a reason (tag "alasan": a fixed choice or typed); "No" needs what was heard
+ * instead (tag "spesies_benar": a species picked or typed, "tidak tahu",
+ * "bukan burung" or "tidak ada suara"); the box label itself is never changed. Box editing stays available but in small controls; metadata, filters, maps and settings are hidden. */
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import classNames from "classnames";
@@ -267,7 +267,176 @@ const REASONS = [
   { value: "tumpang tindih", label: "Tumpang tindih dengan suara lain", hotkey: "2" },
   { value: "mirip spesies lain", label: "Mirip spesies lain", hotkey: "3" },
 ] as const;
-const OTHER_SPECIES = "spesies lain";
+// after "Tidak": what was heard, when it is not a species name
+const NOT_SPECIES = [
+  { value: "tidak tahu", label: "Burung lain, spesiesnya tidak tahu", hotkey: "1" },
+  { value: "bukan burung", label: "Bukan suara burung", hotkey: "2" },
+  { value: "tidak ada suara", label: "Tidak ada suara di kotak", hotkey: "3" },
+] as const;
+
+// label values that are not species names (fixed choices, older placeholders)
+const NOT_A_SPECIES = new Set<string>([
+  ...NOT_SPECIES.map((n) => n.value),
+  "tidak dikenal",
+  "spesies lain",
+]);
+
+/* RIMBA: text field with suggestions for the second answer step. The annotator's
+ * own recent values come first, then the team's and the extra list. When the field
+ * is empty, keys 1-3 pick the fixed choices and Esc goes back, so the keyboard
+ * flow stays "2 then type" or "2 then 1-3". A typed value that matches a
+ * suggestion apart from case is saved with the suggestion's spelling. */
+function TextPick({
+  mine,
+  others,
+  placeholder,
+  disabled,
+  onPick,
+  onKey,
+  onBack,
+}: {
+  mine: string[];
+  others: string[];
+  placeholder: string;
+  disabled: boolean;
+  onPick: (value: string) => void;
+  onKey: (key: "1" | "2" | "3") => void;
+  onBack: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // after the key that opened this step has been handled
+    const id = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => clearTimeout(id);
+  }, []);
+  const all = useMemo(() => Array.from(new Set([...mine, ...others])), [mine, others]);
+  const q = text.trim().toLowerCase();
+  const matches = useMemo(
+    () =>
+      (q
+        ? all.filter(
+            (v) => v.toLowerCase().includes(q) || tagValue(v).toLowerCase().includes(q),
+          )
+        : mine
+      ).slice(0, 8),
+    [all, mine, q],
+  );
+  const pick = (value: string) => {
+    const v = value.split(/\s+/).filter(Boolean).join(" ");
+    if (!v) return;
+    onPick(all.find((s) => s.toLowerCase() === v.toLowerCase()) ?? v);
+  };
+  return (
+    <div className="flex w-full max-w-xl flex-row items-center gap-2">
+      <div className="relative flex-1">
+        <input
+          ref={inputRef}
+          type="text"
+          value={text}
+          disabled={disabled}
+          maxLength={200}
+          placeholder={placeholder}
+          onChange={(e) => {
+            setText(e.target.value);
+            setOpen(true);
+            setHi(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            if (text === "" && (e.key === "1" || e.key === "2" || e.key === "3")) {
+              e.preventDefault();
+              onKey(e.key);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+              setHi((h) => Math.min(h + 1, matches.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setHi((h) => Math.max(h - 1, -1));
+            } else if (e.key === "Enter") {
+              e.preventDefault();
+              pick(open && hi >= 0 && matches[hi] ? matches[hi] : text);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              // with text typed, Esc first closes the list; an empty field goes back
+              if (text !== "" && open && matches.length > 0) setOpen(false);
+              else onBack();
+            }
+          }}
+          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-stone-600 dark:bg-stone-900"
+        />
+        {open && matches.length > 0 && (
+          <ul className="absolute bottom-full z-[70] mb-1 max-h-64 w-full overflow-auto rounded-md border border-stone-300 bg-white py-1 shadow-lg dark:border-stone-600 dark:bg-stone-800">
+            {matches.map((m, i) => (
+              <li key={m}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    pick(m);
+                  }}
+                  className={classNames(
+                    "w-full px-3 py-1.5 text-left text-sm",
+                    i === hi
+                      ? "bg-emerald-100 dark:bg-emerald-900"
+                      : "hover:bg-stone-100 dark:hover:bg-stone-700",
+                  )}
+                >
+                  {tagValue(m)}
+                  {mine.includes(m) && (
+                    <span className="ml-2 text-xs text-stone-400">{t("pernah kamu pakai")}</span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <button
+        type="button"
+        disabled={disabled || !q}
+        onClick={() => pick(text)}
+        className="rounded-md bg-stone-700 px-3 py-2 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-40"
+      >
+        {t("Simpan")}{" "}
+        <kbd className="ml-1 rounded bg-black/20 px-1 text-xs font-normal [@media(hover:none)]:hidden">
+          Enter
+        </kbd>
+      </button>
+    </div>
+  );
+}
+
+function Chips({
+  values,
+  disabled,
+  onPick,
+}: {
+  values: string[];
+  disabled: boolean;
+  onPick: (value: string) => void;
+}) {
+  if (values.length === 0) return null;
+  return (
+    <div className="flex flex-row flex-wrap items-center gap-2">
+      {values.map((v) => (
+        <button
+          key={v}
+          type="button"
+          disabled={disabled}
+          onClick={() => onPick(v)}
+          className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
+        >
+          {tagValue(v)}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function AnswerPanel({
   annotationProject,
@@ -287,9 +456,18 @@ function AnswerPanel({
     clipAnnotation,
   });
   const [busy, setBusy] = useState(false);
-  // second step: "tidak" asks (optionally) which species it was,
-  // "tidak yakin" asks (always) why
+  // second step: "tidak" asks what was heard instead, "tidak yakin" asks why;
+  // both are required
   const [pending, setPending] = useState<null | "tidak" | "tidak yakin">(null);
+  const projectUuid = annotationProject.uuid;
+  const { data: recentSpecies, refetch: refetchSpecies } = useQuery({
+    queryKey: ["rimba-recent", projectUuid, TRUE_SPECIES_KEY],
+    queryFn: () => api.annotationTasks.recent(projectUuid, TRUE_SPECIES_KEY),
+  });
+  const { data: recentReasons, refetch: refetchReasons } = useQuery({
+    queryKey: ["rimba-recent", projectUuid, REASON_KEY],
+    queryFn: () => api.annotationTasks.recent(projectUuid, REASON_KEY),
+  });
 
   const soundEvents = data.sound_events ?? [];
   const labels = useMemo(() => {
@@ -303,13 +481,19 @@ function AnswerPanel({
   const answer = tagOf(ANSWER_KEY);
   const savedReason = tagOf(REASON_KEY);
   const savedSpecies = tagOf(TRUE_SPECIES_KEY);
-  const speciesTags = useMemo(
+  const projectSpecies = useMemo(
     () =>
-      (annotationProject.tags ?? []).filter(
-        (t) => t.key === SPECIES_KEY && !labels.includes(t.value),
-      ),
+      (annotationProject.tags ?? [])
+        .filter((t) => t.key === SPECIES_KEY && !labels.includes(t.value))
+        .map((t) => t.value)
+        .filter((v) => !NOT_A_SPECIES.has(v)),
     [annotationProject.tags, labels],
   );
+  const notLabel = (v: string) => !labels.includes(v);
+  const mySpecies = (recentSpecies?.mine ?? []).filter(notLabel);
+  const otherSpecies = [...(recentSpecies?.team ?? []), ...projectSpecies].filter(notLabel);
+  const myReasons = recentReasons?.mine ?? [];
+  const otherReasons = recentReasons?.team ?? [];
 
   const submit = useCallback(
     async (
@@ -322,6 +506,8 @@ function AnswerPanel({
         const updated = await api.annotationTasks.answer(task, value, opts);
         await refetch();
         setPending(null);
+        if (opts.trueSpecies) refetchSpecies();
+        if (opts.reason) refetchReasons();
         onDone(updated);
       } catch (e) {
         if (isAxiosError(e) && e.response?.status === 409) {
@@ -339,7 +525,7 @@ function AnswerPanel({
         setBusy(false);
       }
     },
-    [busy, task, refetch, onDone, onSkip],
+    [busy, task, refetch, onDone, onSkip, refetchSpecies, refetchReasons],
   );
 
   const press = useCallback(
@@ -349,7 +535,11 @@ function AnswerPanel({
         if (r) submit("tidak yakin", { reason: r.value });
         return;
       }
-      if (pending === "tidak") return;
+      if (pending === "tidak") {
+        const n = NOT_SPECIES.find((n) => n.hotkey === key);
+        if (n) submit("tidak", { trueSpecies: n.value });
+        return;
+      }
       if (key === "1") submit("ya");
       else if (key === "2") setPending("tidak");
       else setPending("tidak yakin");
@@ -357,17 +547,11 @@ function AnswerPanel({
     [pending, submit],
   );
 
-  useHotkeys("1", () => press("1"), [press]);
-  useHotkeys("2", () => press("2"), [press]);
-  useHotkeys("3", () => press("3"), [press]);
+  // preventDefault: the key that opens a step must not land in its text field
+  useHotkeys("1", () => press("1"), { preventDefault: true }, [press]);
+  useHotkeys("2", () => press("2"), { preventDefault: true }, [press]);
+  useHotkeys("3", () => press("3"), { preventDefault: true }, [press]);
   useHotkeys("escape", () => setPending(null), []);
-  useHotkeys(
-    "enter",
-    () => {
-      if (pending === "tidak") submit("tidak");
-    },
-    [pending, submit],
-  );
 
   const labelText = labels.length > 0 ? labels.join(" / ") : t("(tanpa label)");
   const savedText = answer
@@ -378,6 +562,15 @@ function AnswerPanel({
 
   const btn =
     "rounded-lg px-4 py-2 text-base font-semibold shadow-sm disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-emerald-300";
+  const back = (
+    <button
+      type="button"
+      onClick={() => setPending(null)}
+      className="text-sm text-stone-500 underline"
+    >
+      {t("Kembali")} <kbd className="[@media(hover:none)]:hidden">Esc</kbd>
+    </button>
+  );
 
   return (
     <>
@@ -422,7 +615,7 @@ function AnswerPanel({
             <p className="text-lg">
               <span className="font-bold">{t("Tidak yakin")}</span>
               {": "}
-              {t("kenapa?")}
+              {t("kenapa? Pilih salah satu atau ketik alasanmu.")}
             </p>
             <div className="flex flex-row flex-wrap items-center gap-3">
               {REASONS.map((r) => (
@@ -439,14 +632,22 @@ function AnswerPanel({
                   </kbd>
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={() => setPending(null)}
-                className="text-sm text-stone-500 underline"
-              >
-                {t("Kembali")} <kbd className="[@media(hover:none)]:hidden">Esc</kbd>
-              </button>
             </div>
+            <TextPick
+              mine={myReasons}
+              others={otherReasons}
+              placeholder={t("atau ketik alasan lain…")}
+              disabled={busy}
+              onPick={(v) => submit("tidak yakin", { reason: v })}
+              onKey={press}
+              onBack={() => setPending(null)}
+            />
+            <Chips
+              values={myReasons.slice(0, 6)}
+              disabled={busy}
+              onPick={(v) => submit("tidak yakin", { reason: v })}
+            />
+            {back}
           </>
         )}
         {pending === "tidak" && (
@@ -454,49 +655,39 @@ function AnswerPanel({
             <p className="text-lg">
               <span className="font-bold">{t("Tidak")}</span>
               {". "}
-              {t("Tahu spesies apa yang sebenarnya terdengar? (boleh dilewati)")}
+              {t("Kalau bukan {s}, apa yang terdengar di dalam kotak?", { s: labelText })}
             </p>
-            <div className="flex flex-row flex-wrap items-center gap-2">
-              {speciesTags.map((tag) => (
+            <div className="flex flex-row flex-wrap items-center gap-3">
+              {NOT_SPECIES.map((n) => (
                 <button
-                  key={tag.value}
+                  key={n.value}
                   type="button"
                   disabled={busy}
-                  onClick={() => submit("tidak", { trueSpecies: tag.value })}
-                  className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
+                  onClick={() => submit("tidak", { trueSpecies: n.value })}
+                  className={classNames(btn, "bg-red-700 hover:bg-red-800 text-white")}
                 >
-                  {tagValue(tag.value)}
+                  {t(n.label)}{" "}
+                  <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
+                    {n.hotkey}
+                  </kbd>
                 </button>
               ))}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => submit("tidak", { trueSpecies: OTHER_SPECIES })}
-                className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold italic hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
-              >
-                {t("spesies lain (di luar daftar)")}
-              </button>
             </div>
-            <div className="flex flex-row flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => submit("tidak")}
-                className={classNames(btn, "bg-red-700 hover:bg-red-800 text-white")}
-              >
-                {t("Lewati, simpan Tidak")}{" "}
-                <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
-                  Enter
-                </kbd>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPending(null)}
-                className="text-sm text-stone-500 underline"
-              >
-                {t("Kembali")} <kbd className="[@media(hover:none)]:hidden">Esc</kbd>
-              </button>
-            </div>
+            <TextPick
+              mine={mySpecies}
+              others={otherSpecies}
+              placeholder={t("atau ketik nama spesies yang terdengar…")}
+              disabled={busy}
+              onPick={(v) => submit("tidak", { trueSpecies: v })}
+              onKey={press}
+              onBack={() => setPending(null)}
+            />
+            <Chips
+              values={(mySpecies.length > 0 ? mySpecies : projectSpecies).slice(0, 8)}
+              disabled={busy}
+              onPick={(v) => submit("tidak", { trueSpecies: v })}
+            />
+            {back}
           </>
         )}
       </div>

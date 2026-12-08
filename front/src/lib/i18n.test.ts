@@ -20,6 +20,7 @@ describe("tag labels follow the interface language", () => {
     expect(tagKey("species")).toBe("spesies");
     expect(tagText({ key: "jawaban", value: "ya" })).toBe("jawaban: ya");
     expect(tagValue("spesies lain")).toBe("spesies lain (di luar daftar)");
+    expect(tagValue("tidak ada suara")).toBe("tidak ada suara");
   });
 });
 

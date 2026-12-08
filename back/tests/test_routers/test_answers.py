@@ -41,26 +41,53 @@ async def test_answers(
     project = await _setup(session, annotation_project, annotation_task)
     task = _claim(client, cookies, project)
 
-    # "tidak yakin" without (or with an unknown) reason is refused
+    # "tidak yakin" needs a reason: a fixed choice or the annotator's own words
     assert _answer(client, cookies, task, value="tidak yakin").status_code == 422
-    assert _answer(client, cookies, task, value="tidak yakin", reason="lain").status_code == 422
-
+    assert _answer(client, cookies, task, value="tidak yakin", reason="   ").status_code == 422
+    assert _answer(client, cookies, task, value="tidak yakin", reason="x" * 201).status_code == 422
     r = _answer(client, cookies, task, value="tidak yakin", reason="samar")
     assert r.status_code == 200, r.text
     assert _tags(client, cookies, task) == {("jawaban", "tidak yakin"), ("alasan", "samar")}
+    r = _answer(client, cookies, task, value="tidak yakin", reason="  hujan   deras ")
+    assert r.status_code == 200, r.text
+    assert _tags(client, cookies, task) == {("jawaban", "tidak yakin"), ("alasan", "hujan deras")}
 
-    # changing to "tidak" with a project species drops the reason
+    # "tidak" needs what was heard; changing to it drops the reason
+    assert _answer(client, cookies, task, value="tidak").status_code == 422
     r = _answer(client, cookies, task, value="tidak", true_species="Rufous-crowned Babbler")
     assert r.status_code == 200, r.text
     assert _tags(client, cookies, task) == {("jawaban", "tidak"), ("spesies_benar", "Rufous-crowned Babbler")}
 
-    # a species outside the project is refused; "spesies lain" is allowed
-    assert _answer(client, cookies, task, value="tidak", true_species="Dodo").status_code == 422
-    r = _answer(client, cookies, task, value="tidak", true_species="spesies lain")
-    assert r.status_code == 200, r.text
-    assert _tags(client, cookies, task) == {("jawaban", "tidak"), ("spesies_benar", "spesies lain")}
+    # a typed species outside the project list and the fixed choices are kept as given
+    for heard in ("Black-naped Monarch", "bukan burung", "tidak tahu", "tidak ada suara"):
+        r = _answer(client, cookies, task, value="tidak", true_species=heard)
+        assert r.status_code == 200, r.text
+        assert _tags(client, cookies, task) == {("jawaban", "tidak"), ("spesies_benar", heard)}
 
     # "ya" clears both extras; a reason sent with "ya" is ignored
-    r = _answer(client, cookies, task, value="ya", reason="samar", true_species="spesies lain")
+    r = _answer(client, cookies, task, value="ya", reason="samar", true_species="Black-naped Monarch")
     assert r.status_code == 200, r.text
     assert _tags(client, cookies, task) == {("jawaban", "ya")}
+
+
+async def test_recent(
+    client: TestClient,
+    cookies: dict[str, str],
+    session,
+    annotation_project: schemas.AnnotationProject,
+    annotation_task: schemas.AnnotationTask,
+):
+    project = await _setup(session, annotation_project, annotation_task)
+    task = _claim(client, cookies, project)
+    params = {"annotation_project_uuid": str(project.uuid)}
+    for heard in ("Black-naped Monarch", "bukan burung", "Great Argus"):
+        assert _answer(client, cookies, task, value="tidak", true_species=heard).status_code == 200
+    r = client.get(URL + "recent/", params={**params, "key": "spesies_benar"}, cookies=cookies)
+    assert r.status_code == 200, r.text
+    # one clip keeps only its latest answer; fixed choices are left out
+    assert r.json() == {"mine": ["Great Argus"], "team": []}
+    assert _answer(client, cookies, task, value="tidak yakin", reason="hujan").status_code == 200
+    r = client.get(URL + "recent/", params={**params, "key": "alasan"}, cookies=cookies)
+    assert r.json() == {"mine": ["hujan"], "team": []}
+    r = client.get(URL + "recent/", params={**params, "key": "jawaban"}, cookies=cookies)
+    assert r.status_code == 422

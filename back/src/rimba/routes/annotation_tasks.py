@@ -39,13 +39,32 @@ class Claim(BaseModel):
 
 ANSWER_KEY = "jawaban"
 ANSWER_VALUES = ("ya", "tidak", "tidak yakin")
-# "tidak yakin" needs a reason; "tidak" may name the species actually heard. Both are
-# stored as clip tags beside the answer, so the claimed label on the box stays as it was.
+# "tidak yakin" needs a reason: one of REASON_VALUES or the annotator's own words.
+# "tidak" needs what was heard instead: a species name (picked or typed) or one of
+# NOT_SPECIES_VALUES, so a wrong claim can be split into another species, a sound
+# that is not a bird, or no sound at all. Both are stored as clip tags beside the
+# answer, so the claimed label on the box stays as it was.
 REASON_KEY = "alasan"
 REASON_VALUES = ("samar", "tumpang tindih", "mirip spesies lain")
 TRUE_SPECIES_KEY = "spesies_benar"
-OTHER_SPECIES = "spesies lain"
+NOT_SPECIES_VALUES = ("tidak tahu", "bukan burung", "tidak ada suara")
 SPECIES_KEY = "species"
+FREE_TEXT_MAX = 200
+
+
+def _clean(text: str | None) -> str | None:
+    """Collapse whitespace; None when nothing is left."""
+    if text is None:
+        return None
+    text = " ".join(text.split())
+    return text or None
+
+
+class Recent(BaseModel):
+    """Values typed or picked before for one answer field (newest first)."""
+
+    mine: list[str]
+    team: list[str]
 
 
 class Progress(BaseModel):
@@ -291,6 +310,45 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                         by_day=by_day, my_by_day=my_by_day, days=[d.isoformat() for d in days],
                         answers=answers, my_answers=my_answers)
 
+    @annotation_tasks_router.get("/recent/", response_model=Recent)
+    async def recent_values(
+        session: Session,
+        annotation_project_uuid: UUID,
+        key: str,
+        user: Annotated[schemas.SimpleUser, Depends(active_user)],
+    ):
+        """RIMBA: values given before for an answer field, for autocomplete.
+
+        key is REASON_KEY or TRUE_SPECIES_KEY. mine = this annotator's values in
+        the project, most recently used first; team = values the other annotators
+        used and this one has not, most used first. The fixed choices
+        (REASON_VALUES, NOT_SPECIES_VALUES) are left out: they have buttons.
+        """
+        if key not in (REASON_KEY, TRUE_SPECIES_KEY):
+            raise HTTPException(422, f"key must be {REASON_KEY} or {TRUE_SPECIES_KEY}")
+        fixed = set(REASON_VALUES if key == REASON_KEY else NOT_SPECIES_VALUES)
+        T, CT, Tag = models.AnnotationTask, models.ClipAnnotationTag, models.Tag
+        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        rows = (await session.execute(
+            select(Tag.value, CT.created_by_id)
+            .join(CT, CT.tag_id == Tag.id)
+            .join(T, T.clip_annotation_id == CT.clip_annotation_id)
+            .where(T.annotation_project_id == project.id, Tag.key == key)
+            .order_by(CT.created_on.desc(), CT.id.desc())
+        )).all()
+        mine: list[str] = []
+        team: dict[str, int] = {}
+        for value, by in rows:
+            if value in fixed:
+                continue
+            if by == user.id:
+                if value not in mine:
+                    mine.append(value)
+            else:
+                team[value] = team.get(value, 0) + 1
+        others = sorted((v for v in team if v not in mine), key=lambda v: -team[v])
+        return Recent(mine=mine[:20], team=others[:50])
+
     @annotation_tasks_router.post("/answer/", response_model=schemas.AnnotationTask)
     async def answer_task(
         session: Session,
@@ -302,20 +360,25 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
     ):
         """RIMBA: store the annotator's answer and mark the clip done.
 
-        "tidak yakin" needs a reason (REASON_VALUES). "tidak" may carry the species
-        actually heard: one of the project's species tags or "spesies lain". Only the
-        annotator who holds the clip (latest "assigned" badge, lease not taken over)
-        or who already answered it may answer; otherwise 409, so a clip that went
-        back to the queue cannot be answered twice.
+        "tidak yakin" needs a reason: one of REASON_VALUES or free text. "tidak"
+        needs what was heard instead: a species name (any text, so a species
+        outside the project list can be typed) or one of NOT_SPECIES_VALUES.
+        Free text is whitespace-collapsed and at most FREE_TEXT_MAX characters.
+        Only the annotator who holds the clip (latest "assigned" badge, lease not
+        taken over) or who already answered it may answer; otherwise 409, so a
+        clip that went back to the queue cannot be answered twice.
         """
         if value not in ANSWER_VALUES:
             raise HTTPException(422, f"value must be one of {ANSWER_VALUES}")
-        if value == "tidak yakin" and reason not in REASON_VALUES:
-            raise HTTPException(422, f"reason must be one of {REASON_VALUES}")
-        if value != "tidak yakin":
-            reason = None
-        if value != "tidak":
-            true_species = None
+        reason = _clean(reason) if value == "tidak yakin" else None
+        true_species = _clean(true_species) if value == "tidak" else None
+        if value == "tidak yakin" and reason is None:
+            raise HTTPException(422, "reason is required for 'tidak yakin'")
+        if value == "tidak" and true_species is None:
+            raise HTTPException(422, "true_species is required for 'tidak'")
+        for text in (reason, true_species):
+            if text is not None and len(text) > FREE_TEXT_MAX:
+                raise HTTPException(422, f"text longer than {FREE_TEXT_MAX} characters")
         B = models.AnnotationStatusBadge
         async with CLAIM_LOCK:
             api.annotation_tasks._cache.clear()
@@ -328,15 +391,6 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             holder = max(held, key=lambda x: x[0])[1] if held else None
             if user.id not in done_by and (done_by or holder != user.id):
                 raise HTTPException(409, "Klip ini sudah dialihkan ke anotator lain.")
-            if true_species is not None and true_species != OTHER_SPECIES:
-                T, PT, Tag = models.AnnotationTask, models.AnnotationProjectTag, models.Tag
-                allowed = set((await session.scalars(
-                    select(Tag.value).join(PT, PT.tag_id == Tag.id)
-                    .join(T, T.annotation_project_id == PT.annotation_project_id)
-                    .where(T.id == task.id, Tag.key == SPECIES_KEY)
-                )).all())
-                if true_species not in allowed:
-                    raise HTTPException(422, "true_species must be a species of the project or 'spesies lain'")
             clip_annotation = await api.annotation_tasks.get_clip_annotation(session, task)
             wanted = {ANSWER_KEY: value, REASON_KEY: reason, TRUE_SPECIES_KEY: true_species}
             for old in list(clip_annotation.tags):

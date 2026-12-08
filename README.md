@@ -34,8 +34,10 @@ Santiago Martínez Balvanera et al. (GPL-3.0). It keeps Whombat's database, API 
 spectrogram tools and adds:
 
 - a simple annotator page (Yes / No / Not sure, keys 1-3), with the answer stored as the clip tag `jawaban`;
-  Not sure asks for a reason (tag `alasan`: faint, overlapping, similar to another species) and No may name
-  the species actually heard (tag `spesies_benar`: a project species or `spesies lain`); the box label is never changed;
+  Not sure needs a reason (tag `alasan`: faint, overlapping, similar to another species, or typed) and No needs
+  what was actually heard (tag `spesies_benar`: a species picked or typed, with suggestions from the annotator's
+  recent entries (`GET /api/v1/annotation_tasks/recent/`), or `tidak tahu` / `bukan burung` / `tidak ada suara`);
+  the box label is never changed;
 - a shared clip queue with a 30 min lease (`POST /api/v1/annotation_tasks/claim/`, `.../answer/`) and a progress endpoint;
 - a home dashboard (team progress, answers per day, finish estimate);
 - an Indonesian and English interface, readable tag colours, a kHz frequency axis and admin-only menus.
@@ -79,7 +81,7 @@ back when a project needs them.
 
 1. **Now: Way Canguk Detection Validation.** 6-second clips of BirdNET detections, from mono and from the beams, sampled per score band and shuffled in one queue, so annotators do not know where a clip came from. The result is precision per method per score range and a score threshold per method. The sampling design is being settled with the WCS team.
 2. **Full Annotation in RIMBA.** The Way Canguk Full Annotation stage (85 dawn recordings listened to in full) was done by the WCS team in Raven, starting from automatic candidate boxes. Next, this stage moves into RIMBA, including import of Raven tables and candidate boxes.
-3. **Answer quality.** Every Not sure answer already stores its reason, and every No may store the species actually heard. Next, a page where the team discusses Not sure clips, grouped by reason.
+3. **Answer quality.** Every Not sure answer already stores its reason, and every No stores what was actually heard, so false detections split into another species, not a bird, or no sound. Next, a page where the team discusses Not sure clips, grouped by reason.
 4. **Model evaluation.** The Full Annotation analysis (PR-AUC per species at window, recording and point scale, after Metcalf et al. 2026) still runs as scripts outside RIMBA. Next, Whombat's evaluation features come back: BirdNET and then Perch detections, precision, recall and score thresholds per species.
 5. **Local species names.** A crosswalk from the species names in the WCS tables to BirdNET labels exists for Way Canguk, including species split after the BirdNET taxonomy. Next, Indonesian, scientific and BirdNET names in one species list per site inside RIMBA.
 6. **Multichannel and spatial audio.** MAARU recorders use a microphone array, and beam detections use 274 directions. Next, playing each channel and beam, showing where a sound came from, and mapping the recording points.
