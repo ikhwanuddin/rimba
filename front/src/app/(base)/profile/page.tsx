@@ -3,7 +3,6 @@
 import { useContext } from "react";
 
 import Center from "@/lib/components/layouts/Center";
-import Card from "@/lib/components/ui/Card";
 import Hero from "@/lib/components/ui/Hero";
 import UserProfile from "@/lib/components/users/UserProfile";
 
@@ -18,9 +17,7 @@ export default function Page() {
     <>
       <Hero text={t("Profil")} />
       <Center>
-        <Card className="max-w-prose">
-          <UserProfile user={user} />
-        </Card>
+        <UserProfile user={user} />
       </Center>
     </>
   );

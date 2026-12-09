@@ -6,6 +6,7 @@ import { z } from "zod";
 import useActiveUser from "@/app/hooks/api/useActiveUser";
 
 import { Group, Input } from "@/lib/components/inputs/index";
+import Button from "@/lib/components/ui/Button";
 
 import { t } from "@/lib/i18n";
 import type { User } from "@/lib/types";
@@ -22,7 +23,10 @@ const schema = z
 
 type FormData = z.infer<typeof schema>;
 
-export default function UserChangePassword(props: { user: User }) {
+export default function UserChangePassword(props: {
+  user: User;
+  onDone?: () => void;
+}) {
   const {
     register,
     handleSubmit,
@@ -39,7 +43,12 @@ export default function UserChangePassword(props: { user: User }) {
   const handleChangePassword = (data: FormData) => {
     updateUser(
       { password: data.password },
-      { onSuccess: () => toast.success(t("Kata sandi diganti.")) },
+      {
+        onSuccess: () => {
+          toast.success(t("Kata sandi diganti."));
+          props.onDone?.();
+        },
+      },
     );
   };
 
@@ -51,7 +60,11 @@ export default function UserChangePassword(props: { user: User }) {
           name="password"
           error={errors.password?.message && t(errors.password.message)}
         >
-          <Input type="password" {...register("password")} />
+          <Input
+            type="password"
+            autoComplete="new-password"
+            {...register("password")}
+          />
         </Group>
       </div>
       <div className="mb-3">
@@ -60,12 +73,25 @@ export default function UserChangePassword(props: { user: User }) {
           name="password2"
           error={errors.password2?.message && t(errors.password2.message)}
         >
-          <Input type="password" {...register("password2")} />
+          <Input
+            type="password"
+            autoComplete="new-password"
+            {...register("password2")}
+          />
         </Group>
       </div>
-      <div>
-        <Input type="submit" value={t("Simpan")} />
-      </div>
+      <p className="mb-4 text-sm text-stone-500 dark:text-stone-400">
+        {t("Minimal 8 karakter.")}
+      </p>
+      <Button
+        type="submit"
+        mode="filled"
+        variant="primary"
+        padding="py-2.5"
+        className="w-full justify-center font-semibold"
+      >
+        {t("Simpan kata sandi")}
+      </Button>
     </form>
   );
 }

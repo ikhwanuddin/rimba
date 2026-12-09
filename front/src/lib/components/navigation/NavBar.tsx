@@ -1,7 +1,8 @@
 /* RIMBA: one top bar with labelled links instead of the icon side
  * menu. Left: logo, Beranda, and for admins a "Kelola" menu that explains its two
  * parts (audio recordings are the material, annotation projects are the work).
- * Annotators reach their projects from Beranda. Right: About and the user menu. */
+ * Annotators reach their projects from Beranda. About sits next to Beranda;
+ * right: language switch and the user menu. */
 import icon from "@/assets/rimba_icon.svg";
 import { Menu, Transition } from "@headlessui/react";
 import { ChevronDownIcon, UserCircleIcon } from "@heroicons/react/24/outline";
@@ -185,6 +186,11 @@ export function NavBar({
           </span>
         </a>
         <NavLink href="/" label={t("Beranda")} active={pathname === "/"} />
+        <NavLink
+          href="/about/"
+          label={t("Tentang")}
+          active={pathname.startsWith("/about")}
+        />
         {isAdmin && (
           <ManageMenu
             active={
@@ -193,12 +199,7 @@ export function NavBar({
             }
           />
         )}
-        <div className="ml-auto flex flex-none items-center gap-0.5 sm:gap-1">
-          <NavLink
-            href="/about/"
-            label={t("Tentang")}
-            active={pathname.startsWith("/about")}
-          />
+        <div className="ml-auto flex flex-none items-center gap-1 sm:gap-3">
           <LanguageSwitch />
           <UserMenu user={user} onLogout={onLogout} />
         </div>

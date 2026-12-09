@@ -40,6 +40,19 @@ const EN: Record<string, string> = {
   "Kata sandi baru": "New password",
   "Ulangi kata sandi baru": "Repeat new password",
   "Minimal 8 karakter": "At least 8 characters",
+  "Minimal 8 karakter.": "At least 8 characters.",
+  "Simpan kata sandi": "Save password",
+  Admin: "Admin",
+  "Informasi akun": "Account details",
+  "Nama tampil muncul di bagian atas halaman dan di dasbor.":
+    "Your display name appears at the top of the page and on the dashboard.",
+  "Nama tampil": "Display name",
+  "Belum diisi": "Not set",
+  "Dipakai untuk masuk, tidak bisa diubah.":
+    "Used to log in; it cannot be changed.",
+  Keamanan: "Security",
+  "Ganti kata sandi kapan saja. Minimal 8 karakter.":
+    "Change your password at any time. At least 8 characters.",
   "Kata sandi tidak sama": "Passwords do not match",
   "Kata sandi diganti.": "Password changed.",
   Simpan: "Save",
