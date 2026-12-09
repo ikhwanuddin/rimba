@@ -9,6 +9,7 @@ import useIsAdmin from "@/app/hooks/useIsAdmin";
 import {
   DatasetIcon,
   EditIcon,
+  PlotIcon,
   TagsIcon,
   TasksIcon,
 } from "@/lib/components/icons";
@@ -53,6 +54,18 @@ export default function AnnotationProjectHeader({
         >
           <EditIcon className="w-5 h-5 align-middle" />
           {t("Anotasi")}
+        </Tab>,
+        <Tab
+          key="report"
+          active={selectedLayoutSegment === "report"}
+          onClick={() => {
+            router.push(
+              `/annotation_projects/detail/report/?${params.toString()}`,
+            );
+          }}
+        >
+          <PlotIcon className="w-5 h-5 align-middle" />
+          {t("Laporan")}
         </Tab>,
         <Tab
           key="tasks"

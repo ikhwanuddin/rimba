@@ -81,8 +81,8 @@ const EN: Record<string, string> = {
   "Tahap Anotasi Penuh Way Canguk (85 rekaman pagi didengar utuh) dikerjakan tim WCS di Raven, dengan kotak usulan otomatis sebagai titik awal. Berikutnya tahap ini dikerjakan di RIMBA, termasuk impor tabel Raven dan kotak usulan.":
     "The Way Canguk Full Annotation stage (85 dawn recordings listened to in full) was done by the WCS team in Raven, starting from automatic candidate boxes. Next, this stage moves into RIMBA, including import of Raven tables and candidate boxes.",
   "Mutu jawaban": "Answer quality",
-  "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak menyimpan apa yang sebenarnya terdengar, sehingga salah deteksi bisa dipisah menjadi spesies lain, bukan burung, atau tanpa suara. Berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.":
-    "Every Not sure answer already stores its reason, and every No stores what was actually heard, so false detections split into another species, not a bird, or no sound. Next, a page where the team discusses Not sure clips, grouped by reason.",
+  "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak menyimpan apa yang sebenarnya terdengar, sehingga salah deteksi bisa dipisah menjadi spesies lain, bukan burung, atau tanpa suara. Laporan admin sudah mendaftarnya beserta klipnya; berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.":
+    "Every Not sure answer already stores its reason, and every No stores what was actually heard, so false detections split into another species, not a bird, or no sound. The admin report lists them with their clips; next, a page where the team discusses Not sure clips, grouped by reason.",
   "Evaluasi model": "Model evaluation",
   "Analisis Anotasi Penuh (PR-AUC per spesies pada skala jendela, rekaman, dan titik, mengikuti Metcalf dkk. 2026) masih berjalan sebagai skrip di luar RIMBA. Berikutnya fitur evaluasi Whombat dihidupkan lagi: deteksi BirdNET lalu Perch, precision, recall, dan ambang skor per spesies.":
     "The Full Annotation analysis (PR-AUC per species at window, recording and point scale, after Metcalf et al. 2026) still runs as scripts outside RIMBA. Next, Whombat's evaluation features come back: BirdNET and then Perch detections, precision, recall and score thresholds per species.",
@@ -99,8 +99,8 @@ const EN: Record<string, string> = {
   "Sesi latihan dari klip yang sudah terverifikasi, supaya anggota tim baru cepat mengenali suara.":
     "Practice sessions from verified clips, so new team members learn the sounds quickly.",
   "Terbuka dan bisa dirujuk": "Open and citable",
-  "Kode RIMBA terbuka di GitHub dengan rilis bertag. Berikutnya DOI untuk tiap rilis dan ekspor jawaban ke CSV dan tabel seleksi Raven.":
-    "RIMBA's code is open on GitHub with tagged releases. Next, a DOI for each release and export of answers to CSV and Raven selection tables.",
+  "Kode RIMBA terbuka di GitHub dengan rilis bertag. Jawaban beserta stratanya bisa diunduh sebagai CSV dari laporan admin. Berikutnya DOI untuk tiap rilis dan ekspor ke tabel seleksi Raven.":
+    "RIMBA's code is open on GitHub with tagged releases. Answers with their strata download as CSV from the admin report. Next, a DOI for each release and export to Raven selection tables.",
 
   "RIMBA dibangun di atas": "RIMBA is built on",
   "0.9.0 karya Santiago Martínez Balvanera dkk., alat anotasi audio sumber terbuka berlisensi GPL-3.0. RIMBA memakai lisensi yang sama;":
@@ -183,7 +183,8 @@ const EN: Record<string, string> = {
   "Gagal menyimpan jawaban. Coba lagi.":
     "Could not save the answer. Try again.",
   "(tanpa label)": "(no label)",
-  "kenapa? Pilih salah satu atau ketik alasanmu.": "why? Pick one or type your reason.",
+  "kenapa? Pilih salah satu atau ketik alasanmu.":
+    "why? Pick one or type your reason.",
   "atau ketik alasan lain…": "or type another reason…",
   "Suara samar / jauh": "Faint / distant sound",
   "Tumpang tindih dengan suara lain": "Overlaps with other sounds",
@@ -460,6 +461,58 @@ const EN: Record<string, string> = {
   "Tampilkan lagi": "Show more",
   "klik di sini": "click here",
   tambah: "add",
+  // admin report (0.11)
+  "% tidak yakin": "% not sure",
+  "(kelas ini kurang dari {m} klaim)": "(this class has fewer than {m} claims)",
+  "Alasan Tidak yakin ({n})": "Not sure reasons ({n})",
+  Anotator: "Annotator",
+  "Belum ada catatan.": "No notes yet.",
+  "Belum ada jawaban Tidak yakin.": "No Not sure answers yet.",
+  "Belum ada jawaban Tidak.": "No No answers yet.",
+  "Catatan anotator ({n})": "Annotator notes ({n})",
+  "Catatan dan alasan Tidak yakin": "Notes and Not sure reasons",
+  "Detik per klip = dari klip dibuka sampai dijawab (lebih dari 30 menit tidak dihitung).":
+    "Seconds per clip = from opening the clip to answering it (more than 30 minutes is left out).",
+  "Di atas {p}%: spesies ini dikeluarkan menurut aturan Petry et al. 2026":
+    "Above {p}%: this species is dropped under the Petry et al. 2026 rule",
+  "Diperbarui {t}, otomatis tiap menit.":
+    "Updated {t}, automatically every minute.",
+  Jawaban: "Answers",
+  "Jawaban dan presisi": "Answers and precision",
+  "Klip di proyek ini belum membawa data strata (metode dan skor BirdNET), jadi tabel ini kosong.":
+    "Clips in this project carry no strata data yet (method and BirdNET score), so this table is empty.",
+  Laporan: "Report",
+  "Laporan gagal dimuat.": "The report could not be loaded.",
+  "Laporan →": "Report →",
+  "Median detik per klip": "Median seconds per clip",
+  "Memisahkan BirdNET yang tertukar dengan spesies lain dari BirdNET yang terpicu bunyi bukan burung.":
+    "Separates BirdNET confusing one species with another from BirdNET triggered by sounds that are not birds.",
+  "Memuat laporan…": "Loading report…",
+  "Memuat…": "Loading…",
+  "Muat ulang": "Reload",
+  Presisi: "Precision",
+  "Presisi = Ya ÷ (Ya + Tidak); Tidak yakin tidak dihitung. Tanda ⚠ = Tidak yakin di atas {p}% (aturan Petry et al. 2026).":
+    "Precision = Yes ÷ (Yes + No); Not sure is left out. ⚠ = Not sure above {p}% (Petry et al. 2026 rule).",
+  "Progres per strata": "Progress per stratum",
+  "Sesudah Tidak: apa yang terdengar": "After No: what was heard",
+  "Spesies lain yang terdengar": "Other species heard",
+  "Spesies · metode": "Species · method",
+  "Spesies × metode × kelas skor BirdNET 0,05 (desain Tseng et al. 2025: {m} klip per kelas). Angka = terjawab/jumlah klip.":
+    "Species × method × 0.05 BirdNET score class (Tseng et al. 2025 design: {m} clips per class). Numbers = answered/clips.",
+  Terjawab: "Answered",
+  Total: "Total",
+  "Unduh CSV": "Download CSV",
+  "belum ada jawaban": "no answers yet",
+  "buka klip": "open clip",
+  "dari {n} klip yang waktunya terukur": "from {n} clips with a measured time",
+  "garis titik-titik = kelas dengan klaim kurang dari {m} (diambil semua)":
+    "dotted underline = class with fewer than {m} claims (all taken)",
+  "laporan bug ada di sini": "bug reports are here",
+  sebagian: "partly done",
+  selesai: "done",
+  "tanpa strata": "no strata",
+  "{a} dari {n} klip terjawab di kelas {k}":
+    "{a} of {n} clips answered in class {k}",
 };
 
 export default EN;

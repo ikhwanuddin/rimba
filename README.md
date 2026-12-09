@@ -40,6 +40,12 @@ spectrogram tools and adds:
   the box label is never changed;
 - a shared clip queue with a 30 min lease (`POST /api/v1/annotation_tasks/claim/`, `.../answer/`) and a progress endpoint;
 - a home dashboard (team progress, answers per day, finish estimate);
+- an admin report per project (`GET /api/v1/annotation_tasks/report/`, CSV at `.../report/csv/`): progress per
+  species × method × 0.05 score class, answers and precision with the share of Not sure (flagged above 15%),
+  what was heard after No, annotator notes and Not sure reasons, and each annotator's pace;
+- blind clip features: `rimba_metode` (0 mono, 1 beam), `rimba_skor` (BirdNET score) and `rimba_sumber`
+  (1 season sample, 2 unboxed beam claim) are removed from every API response to non-admins, and filtering by them
+  is refused, so annotators cannot see where a clip came from;
 - an Indonesian and English interface, readable tag colours, a kHz frequency axis and admin-only menus.
 
 If you use RIMBA in research, please also cite Whombat:
@@ -66,7 +72,7 @@ the same list:
 | Flexible annotations | ✓ points, intervals, boxes, key-value tags | admins: ✓; annotators: one answer per box (plus label change and note) |
 | Quality assurance | ✓ notes, issues, review status | ✓ the same, plus a Not sure list for team discussion |
 | Training tools | ✓ | hidden (code kept) |
-| Prediction evaluation | ✓ model runs, metrics | hidden; precision is computed outside the app for now |
+| Prediction evaluation | ✓ model runs, metrics | hidden; the admin report shows precision per species and method from the answers |
 | Export annotations | ✓ AOEF JSON, CSV | ✓ unchanged |
 | Integrated detectors | – | – BirdNET and Perch run outside (HPC), clips are imported |
 
@@ -81,13 +87,13 @@ back when a project needs them.
 
 1. **Now: Way Canguk Detection Validation.** 6-second clips of BirdNET detections, from mono and from the beams, sampled per score band and shuffled in one queue, so annotators do not know where a clip came from. The result is precision per method per score range and a score threshold per method. The sampling design is being settled with the WCS team.
 2. **Full Annotation in RIMBA.** The Way Canguk Full Annotation stage (85 dawn recordings listened to in full) was done by the WCS team in Raven, starting from automatic candidate boxes. Next, this stage moves into RIMBA, including import of Raven tables and candidate boxes.
-3. **Answer quality.** Every Not sure answer already stores its reason, and every No stores what was actually heard, so false detections split into another species, not a bird, or no sound. Next, a page where the team discusses Not sure clips, grouped by reason.
+3. **Answer quality.** Every Not sure answer already stores its reason, and every No stores what was actually heard, so false detections split into another species, not a bird, or no sound. The admin report lists them with their clips; next, a page where the team discusses Not sure clips, grouped by reason.
 4. **Model evaluation.** The Full Annotation analysis (PR-AUC per species at window, recording and point scale, after Metcalf et al. 2026) still runs as scripts outside RIMBA. Next, Whombat's evaluation features come back: BirdNET and then Perch detections, precision, recall and score thresholds per species.
 5. **Local species names.** A crosswalk from the species names in the WCS tables to BirdNET labels exists for Way Canguk, including species split after the BirdNET taxonomy. Next, Indonesian, scientific and BirdNET names in one species list per site inside RIMBA.
 6. **Multichannel and spatial audio.** MAARU recorders use a microphone array, and beam detections use 274 directions. Next, playing each channel and beam, showing where a sound came from, and mapping the recording points.
 7. **More sites and partners.** Projects for other forests in Indonesia and Southeast Asia, with admin roles per project.
 8. **Annotator practice.** Practice sessions from verified clips, so new team members learn the sounds quickly.
-9. **Open and citable.** RIMBA's code is open on GitHub with tagged releases. Next, a DOI for each release and export of answers to CSV and Raven selection tables.
+9. **Open and citable.** RIMBA's code is open on GitHub with tagged releases. Answers with their strata download as CSV from the admin report. Next, a DOI for each release and export to Raven selection tables.
 
 ## Install and run
 

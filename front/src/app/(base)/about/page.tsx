@@ -52,7 +52,7 @@ const ROADMAP: [string, string][] = [
   ],
   [
     "Mutu jawaban",
-    "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak menyimpan apa yang sebenarnya terdengar, sehingga salah deteksi bisa dipisah menjadi spesies lain, bukan burung, atau tanpa suara. Berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.",
+    "Setiap jawaban Tidak yakin sudah menyimpan alasannya, dan setiap Tidak menyimpan apa yang sebenarnya terdengar, sehingga salah deteksi bisa dipisah menjadi spesies lain, bukan burung, atau tanpa suara. Laporan admin sudah mendaftarnya beserta klipnya; berikutnya halaman diskusi klip Tidak yakin bersama tim, dikelompokkan menurut alasannya.",
   ],
   [
     "Evaluasi model",
@@ -76,7 +76,7 @@ const ROADMAP: [string, string][] = [
   ],
   [
     "Terbuka dan bisa dirujuk",
-    "Kode RIMBA terbuka di GitHub dengan rilis bertag. Berikutnya DOI untuk tiap rilis dan ekspor jawaban ke CSV dan tabel seleksi Raven.",
+    "Kode RIMBA terbuka di GitHub dengan rilis bertag. Jawaban beserta stratanya bisa diunduh sebagai CSV dari laporan admin. Berikutnya DOI untuk tiap rilis dan ekspor ke tabel seleksi Raven.",
   ],
 ];
 

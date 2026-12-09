@@ -6,11 +6,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel
 from soundevent.data import AnnotationState
 from sqlalchemy import delete, func, select
 
-from rimba import api, models, schemas
+from rimba import api, models, report, schemas
 from rimba.filters.annotation_tasks import AnnotationTaskFilter
 from rimba.filters.clips import UUIDFilter as ClipUUIDFilter
 from rimba.routes.dependencies import Session, get_current_user_dependency
@@ -309,6 +310,38 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                         by_user=by_user, today_by_me=my_by_day[-1], today_total=by_day[-1],
                         by_day=by_day, my_by_day=my_by_day, days=[d.isoformat() for d in days],
                         answers=answers, my_answers=my_answers)
+
+    @annotation_tasks_router.get("/report/")
+    async def project_report(
+        session: Session,
+        annotation_project_uuid: UUID,
+        user: Annotated[schemas.SimpleUser, Depends(active_user)],
+    ) -> dict:
+        """RIMBA: admin report of a project (strata, answers, notes, annotators)."""
+        if not user.is_superuser:
+            raise HTTPException(403, "Hanya admin.")
+        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        rows, notes = await report.task_rows(session, project.id)
+        return report.build_report(rows, notes)
+
+    @annotation_tasks_router.get("/report/csv/")
+    async def project_report_csv(
+        session: Session,
+        annotation_project_uuid: UUID,
+        user: Annotated[schemas.SimpleUser, Depends(active_user)],
+    ):
+        """RIMBA: one row per task with the blind strata and the answer (admin)."""
+        if not user.is_superuser:
+            raise HTTPException(403, "Hanya admin.")
+        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        rows, _ = await report.task_rows(session, project.id)
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M")
+        return Response(
+            content="\ufeff" + report.rows_csv(rows),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition":
+                     f'attachment; filename="rimba_laporan_{project.uuid}_{stamp}.csv"'},
+        )
 
     @annotation_tasks_router.get("/recent/", response_model=Recent)
     async def recent_values(

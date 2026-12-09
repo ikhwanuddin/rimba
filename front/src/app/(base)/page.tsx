@@ -290,16 +290,26 @@ function ProjectPanel({
             {localized(project.description)}
           </p>
         </div>
-        <a
-          href={href}
-          className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white shadow-sm hover:bg-emerald-800"
-        >
-          {isAdmin
-            ? t("Buka proyek →")
-            : p && p.done_by_me > 0
-              ? t("Lanjutkan anotasi →")
-              : t("Mulai anotasi →")}
-        </a>
+        <div className="flex flex-wrap gap-2">
+          {isAdmin && (
+            <a
+              href={`/annotation_projects/detail/report/?annotation_project_uuid=${project.uuid}`}
+              className="rounded-lg border border-emerald-700 px-5 py-3 font-bold text-emerald-800 shadow-sm hover:bg-emerald-50 dark:border-emerald-400 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
+            >
+              {t("Laporan →")}
+            </a>
+          )}
+          <a
+            href={href}
+            className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white shadow-sm hover:bg-emerald-800"
+          >
+            {isAdmin
+              ? t("Buka proyek →")
+              : p && p.done_by_me > 0
+                ? t("Lanjutkan anotasi →")
+                : t("Mulai anotasi →")}
+          </a>
+        </div>
       </div>
       {p && (
         <>

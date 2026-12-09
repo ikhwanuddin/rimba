@@ -17,6 +17,8 @@ const DEFAULT_ENDPOINTS = {
   answer: "/api/v1/annotation_tasks/answer/",
   progress: "/api/v1/annotation_tasks/progress/",
   recent: "/api/v1/annotation_tasks/recent/",
+  report: "/api/v1/annotation_tasks/report/",
+  reportCsv: "/api/v1/annotation_tasks/report/csv/",
 };
 
 export const ProgressSchema = z.object({
@@ -40,6 +42,84 @@ export const RecentSchema = z.object({
   team: z.array(z.string()),
 });
 export type Recent = z.infer<typeof RecentSchema>;
+
+/* RIMBA: admin report of a project (see back/src/rimba/report.py). */
+const pct = z.number().nullable();
+export const ReportSchema = z.object({
+  total: z.number(),
+  answered: z.number(),
+  classes: z.array(z.number()),
+  per_class: z.number(),
+  unsure_limit: z.number(),
+  has_strata: z.boolean(),
+  answers: z.record(z.number()),
+  strata: z.array(
+    z.object({
+      species: z.string(),
+      metode: z.string(),
+      kelas: z.number(),
+      total: z.number(),
+      answered: z.number(),
+    }),
+  ),
+  summary: z.array(
+    z.object({
+      species: z.string(),
+      metode: z.string(),
+      total: z.number(),
+      answered: z.number(),
+      ya: z.number(),
+      tidak: z.number(),
+      tidak_yakin: z.number(),
+      unsure_pct: pct,
+      unsure_flag: z.boolean(),
+      precision: pct,
+      sumber: z.record(z.number()),
+    }),
+  ),
+  heard: z.array(
+    z.object({
+      species: z.string(),
+      metode: z.string(),
+      tidak: z.number(),
+      fixed: z.record(z.number()),
+      other_total: z.number(),
+      other: z.array(z.tuple([z.string(), z.number()])),
+    }),
+  ),
+  notes: z.array(
+    z.object({
+      task_uuid: z.string(),
+      species: z.string(),
+      annotator: z.string(),
+      waktu: z.string(),
+      message: z.string(),
+      is_issue: z.boolean(),
+    }),
+  ),
+  reasons: z.array(
+    z.object({
+      task_uuid: z.string(),
+      species: z.string(),
+      metode: z.string(),
+      annotator: z.string().nullable(),
+      waktu: z.string().nullable(),
+      alasan: z.string().nullable(),
+    }),
+  ),
+  reason_counts: z.array(z.tuple([z.string().nullable(), z.number()])),
+  annotators: z.array(
+    z.object({
+      annotator: z.string(),
+      answers: z.number(),
+      today: z.number(),
+      unsure_pct: pct,
+      median_seconds: z.number().nullable(),
+      timed: z.number(),
+    }),
+  ),
+});
+export type Report = z.infer<typeof ReportSchema>;
 
 /* RIMBA: clip given by the shared queue, with progress numbers. */
 export const ClaimSchema = z.object({
@@ -209,11 +289,25 @@ export function registerAnnotationTasksAPI(
     return RecentSchema.parse(response.data);
   }
 
+  async function report(annotationProjectUuid: string): Promise<Report> {
+    const response = await instance.get(endpoints.report, {
+      params: { annotation_project_uuid: annotationProjectUuid },
+    });
+    return ReportSchema.parse(response.data);
+  }
+
+  function reportCsvUrl(annotationProjectUuid: string): string {
+    const base = instance.defaults.baseURL ?? "";
+    return `${base}${endpoints.reportCsv}?annotation_project_uuid=${annotationProjectUuid}`;
+  }
+
   return {
     claim,
     answer,
     progress,
     recent,
+    report,
+    reportCsvUrl,
     createMany,
     getMany,
     get: getAnnotationTask,
