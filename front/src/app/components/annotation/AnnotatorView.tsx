@@ -13,10 +13,16 @@
  * "bukan burung" or "tidak ada suara"); the box label itself is never changed. The box (3 s BirdNET window) cannot be
  * edited and the whole 6 s clip is shown. Species labels carry their scientific
  * name. Metadata, filters, maps and settings are hidden. */
+import {
+  ChevronDownIcon,
+  ClipboardDocumentListIcon,
+  QuestionMarkCircleIcon,
+} from "@heroicons/react/24/outline";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import classNames from "classnames";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, SVGProps } from "react";
 import toast from "react-hot-toast";
 import { useHotkeys } from "react-hotkeys-hook";
 
@@ -79,6 +85,51 @@ type QueueState = {
   claim: Claim | null;
   loading: boolean;
 };
+
+/** A toolbar button that opens and closes a panel (pressed = panel open). */
+function ToggleButton({
+  pressed,
+  onClick,
+  icon: Icon,
+  label,
+  badge,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  label: string;
+  badge?: number;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      aria-expanded={pressed}
+      onClick={onClick}
+      className={classNames(
+        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40",
+        pressed
+          ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/40 dark:text-emerald-200"
+          : "border-stone-300 bg-white text-stone-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200 dark:hover:border-emerald-500 dark:hover:text-emerald-200",
+      )}
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {label}
+      {badge != null ? (
+        <span className="min-w-[1.5rem] rounded-full bg-emerald-700 px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums text-white dark:bg-emerald-600">
+          {badge}
+        </span>
+      ) : null}
+      <ChevronDownIcon
+        className={classNames(
+          "h-3.5 w-3.5 transition-transform",
+          pressed && "rotate-180",
+        )}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
 
 export default function AnnotatorView({
   annotationProject,
@@ -241,24 +292,23 @@ export default function AnnotatorView({
         >
           {t("Berikutnya →")}
         </button>
-        <button
-          type="button"
-          className="text-emerald-700 underline dark:text-emerald-300"
-          onClick={() => setShowMine((s) => !s)}
-        >
-          {showMine
-            ? t("Tutup jawabanku")
-            : t("Jawabanku ({n})", { n: c?.done_by_me ?? 0 })}
-        </button>
-        {annotationProject.annotation_instructions ? (
-          <button
-            type="button"
-            className="text-emerald-700 underline dark:text-emerald-300"
-            onClick={() => setShowHelp((s) => !s)}
-          >
-            {showHelp ? t("Tutup petunjuk") : t("Petunjuk")}
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2">
+          <ToggleButton
+            pressed={showMine}
+            onClick={() => setShowMine((s) => !s)}
+            icon={ClipboardDocumentListIcon}
+            label={t("Jawabanku")}
+            badge={c?.done_by_me ?? 0}
+          />
+          {annotationProject.annotation_instructions ? (
+            <ToggleButton
+              pressed={showHelp}
+              onClick={() => setShowHelp((s) => !s)}
+              icon={QuestionMarkCircleIcon}
+              label={t("Petunjuk")}
+            />
+          ) : null}
+        </div>
       </div>
       {showHelp && (
         <div className="flex flex-col gap-1 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
