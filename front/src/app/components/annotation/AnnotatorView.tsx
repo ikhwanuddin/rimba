@@ -133,15 +133,23 @@ export default function AnnotatorView({
     claimNext();
   }, [claimNext]);
 
-  const task = q.pos >= 0 && q.pos < q.stack.length ? q.stack[q.pos] : null;
   const goPrev = useCallback(
     () => setQ((s) => ({ ...s, pos: Math.max(0, s.pos - 1) })),
     [],
   );
+  const task = q.pos >= 0 && q.pos < q.stack.length ? q.stack[q.pos] : null;
+  const answered =
+    task?.status_badges?.some((b) => b.state === "completed") ?? false;
   const goNext = useCallback(() => {
     if (q.pos < q.stack.length - 1) setQ((s) => ({ ...s, pos: s.pos + 1 }));
+    // the server hands back the clip I hold until it is answered, so asking
+    // for a new one here would only reload the same clip
+    else if (task != null && !answered)
+      toast(t("Jawab klip ini dulu. Kalau ragu, pilih Tidak yakin."), {
+        id: "answer-first",
+      });
     else claimNext();
-  }, [q.pos, q.stack.length, claimNext]);
+  }, [q.pos, q.stack.length, task, answered, claimNext]);
   // reopen a clip answered earlier (from "Jawabanku") to look at it or correct it
   const openTask = useCallback(async (uuid: string) => {
     try {
@@ -183,8 +191,6 @@ export default function AnnotatorView({
     enabled: task != null,
   });
 
-  const answered =
-    task?.status_badges?.some((b) => b.state === "completed") ?? false;
   useHotkeys("right", () => !q.loading && goNext(), {}, [q.loading, goNext]);
   useHotkeys("left", goPrev, {}, [goPrev]);
 

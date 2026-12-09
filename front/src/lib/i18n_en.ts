@@ -519,6 +519,8 @@ const EN: Record<string, string> = {
   "Jawabanku ({n})": "My answers ({n})",
   Jawabanku: "My answers",
   "Lanjut dengan Berikutnya": "Go on with Next",
+  "Jawab klip ini dulu. Kalau ragu, pilih Tidak yakin.":
+    "Answer this clip first. If unsure, choose Not sure.",
   ", atau klik jawaban lain untuk mengubahnya.":
     ", or click another answer to change it.",
   "Klik baris untuk membuka lagi klipnya dan memperbaiki jawaban.":
