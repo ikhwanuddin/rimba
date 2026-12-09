@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import Player from "@/app/components/audio/Player";
 import SelectedSoundEventAnnotation from "@/app/components/sound_event_annotations/SelectedSoundEventAnnotation";
 import ClipAnnotationCanvas from "@/app/components/spectrograms/ClipAnnotationCanvas";
@@ -51,10 +53,19 @@ export default function ClipAnnotationSpectrogram({
 
   const annotationState = useAnnotationState({ spectrogramState });
 
+  // RIMBA: the annotator always sees the whole clip (6 s), whatever view was saved
+  const clipDuration = data.clip.end_time - data.clip.start_time;
+  const view = useMemo(
+    () =>
+      simple
+        ? { ...viewSettings.settings, duration: clipDuration }
+        : viewSettings.settings,
+    [simple, viewSettings.settings, clipDuration],
+  );
   const viewport = useClipViewport({
     clip: data.clip,
     spectrogramSettings: spectrogramSettings.settings,
-    viewSettings: viewSettings.settings,
+    viewSettings: view,
   });
 
   const audio = useSpectrogramAudio({
@@ -68,6 +79,8 @@ export default function ClipAnnotationSpectrogram({
     audio,
     viewport,
     spectrogramState,
+    // RIMBA: the box (3 s BirdNET window) cannot be drawn, moved or deleted here
+    editable: !simple,
   });
 
   return (

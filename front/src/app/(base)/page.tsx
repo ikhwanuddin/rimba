@@ -221,7 +221,15 @@ function AnswerMix({
   );
 }
 
-function Annotators({ byUser }: { byUser: Record<string, number> }) {
+function Annotators({
+  byUser,
+  names,
+  me,
+}: {
+  byUser: Record<string, number>;
+  names: Record<string, string>;
+  me?: string;
+}) {
   const rows = Object.entries(byUser).sort(([a], [b]) => a.localeCompare(b));
   const max = Math.max(1, ...rows.map(([, n]) => n));
   return (
@@ -236,7 +244,18 @@ function Annotators({ byUser }: { byUser: Record<string, number> }) {
       ) : (
         rows.map(([u, n]) => (
           <div key={u} className="flex items-center gap-3 text-sm">
-            <span className="w-16 shrink-0 font-medium">{u}</span>
+            <span
+              className={
+                "w-32 shrink-0 truncate " +
+                (u === me
+                  ? "font-bold text-emerald-700 dark:text-emerald-300"
+                  : "font-medium")
+              }
+              title={u}
+            >
+              {names[u] ?? u}
+              {u === me ? ` (${t("kamu")})` : ""}
+            </span>
             <div className="h-2.5 flex-1 rounded-full bg-stone-100 dark:bg-stone-700">
               <div
                 className="h-2.5 rounded-full bg-emerald-600"
@@ -262,9 +281,11 @@ function finishNote(p: Progress) {
 function ProjectPanel({
   project,
   isAdmin,
+  me,
 }: {
   project: AnnotationProject;
   isAdmin: boolean;
+  me?: string;
 }) {
   const { data: p } = useQuery({
     // eslint-disable-next-line @tanstack/query/exhaustive-deps
@@ -357,12 +378,27 @@ function ProjectPanel({
             </div>
           </div>
           <Activity p={p} isAdmin={isAdmin} />
-          {isAdmin && (
-            <div className="grid gap-6 border-t border-stone-100 pt-5 md:grid-cols-2 dark:border-stone-700">
-              <AnswerMix answers={p.answers} title={t("Komposisi jawaban")} />
-              <Annotators byUser={p.by_user} />
+          {/* RIMBA: everyone sees how far each annotator is (counts only);
+              annotators see the mix of their own answers, admins the team's */}
+          <div className="grid gap-6 border-t border-stone-100 pt-5 md:grid-cols-2 dark:border-stone-700">
+            <div className="flex flex-col gap-2">
+              <AnswerMix
+                answers={isAdmin ? p.answers : p.my_answers}
+                title={
+                  isAdmin ? t("Komposisi jawaban") : t("Komposisi jawabanmu")
+                }
+              />
+              {!isAdmin && p.done_by_me > 0 && (
+                <a
+                  href={`/annotation_projects/detail/annotation/?annotation_project_uuid=${project.uuid}&mine=1`}
+                  className="w-fit text-sm text-emerald-700 underline dark:text-emerald-300"
+                >
+                  {t("Lihat dan perbaiki jawabanku →")}
+                </a>
+              )}
             </div>
-          )}
+            <Annotators byUser={p.by_user} names={p.names} me={me} />
+          </div>
         </>
       )}
     </section>
@@ -405,6 +441,7 @@ export default function Page() {
             key={project.uuid}
             project={project}
             isAdmin={isAdmin}
+            me={user?.username}
           />
         ))
       )}

@@ -91,3 +91,38 @@ async def test_recent(
     assert r.json() == {"mine": ["hujan"], "team": []}
     r = client.get(URL + "recent/", params={**params, "key": "jawaban"}, cookies=cookies)
     assert r.status_code == 422
+
+
+async def test_mine(
+    client: TestClient,
+    cookies: dict[str, str],
+    session,
+    annotation_project: schemas.AnnotationProject,
+    annotation_task: schemas.AnnotationTask,
+):
+    """RIMBA: an annotator's own answers, for looking back and correcting."""
+    project = await _setup(session, annotation_project, annotation_task)
+    params = {"annotation_project_uuid": str(project.uuid)}
+    r = client.get(URL + "mine/", params=params, cookies=cookies)
+    assert r.status_code == 200, r.text
+    assert r.json() == []
+
+    task = _claim(client, cookies, project)
+    assert _answer(client, cookies, task, value="tidak yakin", reason="samar").status_code == 200
+    r = client.get(URL + "mine/", params=params, cookies=cookies)
+    assert r.status_code == 200, r.text
+    [row] = r.json()
+    assert row["task_uuid"] == task
+    assert (row["answer"], row["reason"], row["true_species"], row["notes"]) == ("tidak yakin", "samar", None, 0)
+
+    # a corrected answer replaces the old one in the list
+    assert _answer(client, cookies, task, value="tidak", true_species="Great Argus").status_code == 200
+    [row] = client.get(URL + "mine/", params=params, cookies=cookies).json()
+    assert (row["answer"], row["reason"], row["true_species"]) == ("tidak", None, "Great Argus")
+
+    # the dashboard knows the annotator's display name
+    r = client.get(URL + "progress/", params=params, cookies=cookies)
+    assert r.status_code == 200, r.text
+    p = r.json()
+    assert set(p["names"]) == set(p["by_user"])
+    assert sum(p["by_user"].values()) == 1

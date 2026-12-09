@@ -2,14 +2,18 @@
  *
  * One question per clip: is the sound inside the box the species on its label?
  * Yes / No / Not sure (keys 1, 2, 3). The answer is stored as a clip tag
- * ("jawaban": "ya" | "tidak" | "tidak yakin"), the task is marked completed and
- * the next clip opens. Clips come from a shared queue (POST
+ * ("jawaban": "ya" | "tidak" | "tidak yakin") and the task is marked completed.
+ * The clip stays open with the saved answer (it can still be changed) until the
+ * annotator presses "Next" or →; "Jawabanku" lists every clip they answered, and
+ * any of them can be reopened and corrected. Clips come from a shared queue (POST
  * /annotation_tasks/claim/): each annotator gets the next clip nobody holds.
  * "Previous" walks back through the clips seen in this session. "Not sure" needs
  * a reason (tag "alasan": a fixed choice or typed); "No" needs what was heard
  * instead (tag "spesies_benar": a species picked or typed, "tidak tahu",
- * "bukan burung" or "tidak ada suara"); the box label itself is never changed. Box editing stays available but in small controls; metadata, filters, maps and settings are hidden. */
-import { useQuery } from "@tanstack/react-query";
+ * "bukan burung" or "tidak ada suara"); the box label itself is never changed. The box (3 s BirdNET window) cannot be
+ * edited and the whole 6 s clip is shown. Species labels carry their scientific
+ * name. Metadata, filters, maps and settings are hidden. */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import classNames from "classnames";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,10 +27,18 @@ import useViewSettings from "@/app/hooks/settings/useViewSettings";
 
 import api from "@/app/api";
 
+import SpeciesName from "@/lib/components/SpeciesName";
+
 import useAnnotationTagPallete from "@/lib/hooks/annotation/useAnnotationTagPalette";
 
-import type { Claim } from "@/lib/api/annotation_tasks";
-import { localized, t, tagValue } from "@/lib/i18n";
+import type { Claim, MyAnswer } from "@/lib/api/annotation_tasks";
+import { locale, localized, t, tagValue } from "@/lib/i18n";
+import {
+  WAY_CANGUK,
+  commonFromScientific,
+  scientific,
+  speciesText,
+} from "@/lib/species_names";
 import type {
   AnnotationProject,
   AnnotationTask,
@@ -84,6 +96,13 @@ export default function AnnotatorView({
     loading: true,
   });
   const [showHelp, setShowHelp] = useState(false);
+  // the dashboard links here with ?mine=1 to open the list of own answers
+  const [showMine, setShowMine] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("mine") === "1",
+  );
+  const queryClient = useQueryClient();
 
   const claimNext = useCallback(async () => {
     setQ((s) => ({ ...s, loading: true }));
@@ -123,6 +142,21 @@ export default function AnnotatorView({
     if (q.pos < q.stack.length - 1) setQ((s) => ({ ...s, pos: s.pos + 1 }));
     else claimNext();
   }, [q.pos, q.stack.length, claimNext]);
+  // reopen a clip answered earlier (from "Jawabanku") to look at it or correct it
+  const openTask = useCallback(async (uuid: string) => {
+    try {
+      const task = await api.annotationTasks.get(uuid);
+      setQ((s) => {
+        const stack = s.stack.filter((x) => x.uuid !== task.uuid);
+        stack.push(task);
+        return { ...s, stack, pos: stack.length - 1 };
+      });
+      setShowMine(false);
+      window.scrollTo({ top: 0 });
+    } catch {
+      toast.error(t("Gagal membuka klip. Coba lagi."));
+    }
+  }, []);
   const replaceTask = useCallback(
     (t: AnnotationTask) =>
       setQ((s) => ({
@@ -148,6 +182,11 @@ export default function AnnotatorView({
     queryFn: () => api.annotationTasks.getAnnotations(task!),
     enabled: task != null,
   });
+
+  const answered =
+    task?.status_badges?.some((b) => b.state === "completed") ?? false;
+  useHotkeys("right", () => !q.loading && goNext(), {}, [q.loading, goNext]);
+  useHotkeys("left", goPrev, {}, [goPrev]);
 
   const c = q.claim;
   return (
@@ -185,11 +224,25 @@ export default function AnnotatorView({
         </div>
         <button
           type="button"
-          className="rounded-md border border-stone-300 px-3 py-1 hover:bg-stone-200 disabled:opacity-40 dark:border-stone-600 dark:hover:bg-stone-700"
+          className={classNames(
+            "rounded-md px-3 py-1 disabled:opacity-40",
+            answered
+              ? "bg-emerald-700 font-bold text-white shadow-sm hover:bg-emerald-800"
+              : "border border-stone-300 hover:bg-stone-200 dark:border-stone-600 dark:hover:bg-stone-700",
+          )}
           onClick={goNext}
           disabled={q.loading}
         >
           {t("Berikutnya →")}
+        </button>
+        <button
+          type="button"
+          className="text-emerald-700 underline dark:text-emerald-300"
+          onClick={() => setShowMine((s) => !s)}
+        >
+          {showMine
+            ? t("Tutup jawabanku")
+            : t("Jawabanku ({n})", { n: c?.done_by_me ?? 0 })}
         </button>
         {annotationProject.annotation_instructions ? (
           <button
@@ -221,6 +274,13 @@ export default function AnnotatorView({
             )}
         </div>
       )}
+      {showMine && (
+        <MyAnswers
+          projectUuid={annotationProject.uuid}
+          current={task?.uuid}
+          onOpen={openTask}
+        />
+      )}
       {task == null ? (
         <div className="p-8 text-center text-stone-500 dark:text-stone-400">
           {q.loading
@@ -247,9 +307,26 @@ export default function AnnotatorView({
             annotationProject={annotationProject}
             task={task}
             clipAnnotation={annotations.data}
-            onDone={(t) => {
+            answered={answered}
+            onDone={(t, first) => {
+              // stay on this clip: the annotator moves on with "Next" or →
               replaceTask(t);
-              goNext();
+              if (first)
+                setQ((s) =>
+                  s.claim
+                    ? {
+                        ...s,
+                        claim: {
+                          ...s.claim,
+                          done_by_me: s.claim.done_by_me + 1,
+                          remaining: Math.max(0, s.claim.remaining - 1),
+                        },
+                      }
+                    : s,
+                );
+              queryClient.invalidateQueries({
+                queryKey: ["rimba-mine", annotationProject.uuid],
+              });
             }}
             onSkip={() => {
               dropTask(task);
@@ -264,12 +341,20 @@ export default function AnnotatorView({
 
 const REASONS = [
   { value: "samar", label: "Suara samar / jauh", hotkey: "1" },
-  { value: "tumpang tindih", label: "Tumpang tindih dengan suara lain", hotkey: "2" },
+  {
+    value: "tumpang tindih",
+    label: "Tumpang tindih dengan suara lain",
+    hotkey: "2",
+  },
   { value: "mirip spesies lain", label: "Mirip spesies lain", hotkey: "3" },
 ] as const;
 // after "Tidak": what was heard, when it is not a species name
 const NOT_SPECIES = [
-  { value: "tidak tahu", label: "Burung lain, spesiesnya tidak tahu", hotkey: "1" },
+  {
+    value: "tidak tahu",
+    label: "Burung lain, spesiesnya tidak tahu",
+    hotkey: "1",
+  },
   { value: "bukan burung", label: "Bukan suara burung", hotkey: "2" },
   { value: "tidak ada suara", label: "Tidak ada suara di kotak", hotkey: "3" },
 ] as const;
@@ -312,13 +397,19 @@ function TextPick({
     const id = setTimeout(() => inputRef.current?.focus(), 0);
     return () => clearTimeout(id);
   }, []);
-  const all = useMemo(() => Array.from(new Set([...mine, ...others])), [mine, others]);
+  const all = useMemo(
+    () => Array.from(new Set([...mine, ...others])),
+    [mine, others],
+  );
   const q = text.trim().toLowerCase();
   const matches = useMemo(
     () =>
       (q
         ? all.filter(
-            (v) => v.toLowerCase().includes(q) || tagValue(v).toLowerCase().includes(q),
+            (v) =>
+              v.toLowerCase().includes(q) ||
+              tagValue(v).toLowerCase().includes(q) ||
+              (scientific(v) ?? "").toLowerCase().includes(q),
           )
         : mine
       ).slice(0, 8),
@@ -327,7 +418,11 @@ function TextPick({
   const pick = (value: string) => {
     const v = value.split(/\s+/).filter(Boolean).join(" ");
     if (!v) return;
-    onPick(all.find((s) => s.toLowerCase() === v.toLowerCase()) ?? v);
+    onPick(
+      all.find((s) => s.toLowerCase() === v.toLowerCase()) ??
+        commonFromScientific(v) ??
+        v,
+    );
   };
   return (
     <div className="flex w-full max-w-xl flex-row items-center gap-2">
@@ -347,7 +442,10 @@ function TextPick({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
-            if (text === "" && (e.key === "1" || e.key === "2" || e.key === "3")) {
+            if (
+              text === "" &&
+              (e.key === "1" || e.key === "2" || e.key === "3")
+            ) {
               e.preventDefault();
               onKey(e.key);
             } else if (e.key === "ArrowDown") {
@@ -386,9 +484,11 @@ function TextPick({
                       : "hover:bg-stone-100 dark:hover:bg-stone-700",
                   )}
                 >
-                  {tagValue(m)}
+                  <SpeciesName value={m} />
                   {mine.includes(m) && (
-                    <span className="ml-2 text-xs text-stone-400">{t("pernah kamu pakai")}</span>
+                    <span className="ml-2 text-xs text-stone-400">
+                      {t("pernah kamu pakai")}
+                    </span>
                   )}
                 </button>
               </li>
@@ -431,7 +531,7 @@ function Chips({
           onClick={() => onPick(v)}
           className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
         >
-          {tagValue(v)}
+          <SpeciesName value={v} />
         </button>
       ))}
     </div>
@@ -442,13 +542,17 @@ function AnswerPanel({
   annotationProject,
   task,
   clipAnnotation,
+  answered,
   onDone,
   onSkip,
 }: {
   annotationProject: AnnotationProject;
   task: AnnotationTask;
   clipAnnotation: ClipAnnotation;
-  onDone: (task: AnnotationTask) => void;
+  /** the clip already has an answer (from this annotator) */
+  answered: boolean;
+  /** first: the clip had no answer before */
+  onDone: (task: AnnotationTask, first: boolean) => void;
   onSkip: () => void;
 }) {
   const { data = clipAnnotation, refetch } = useClipAnnotation({
@@ -491,7 +595,11 @@ function AnswerPanel({
   );
   const notLabel = (v: string) => !labels.includes(v);
   const mySpecies = (recentSpecies?.mine ?? []).filter(notLabel);
-  const otherSpecies = [...(recentSpecies?.team ?? []), ...projectSpecies].filter(notLabel);
+  const otherSpecies = [
+    ...(recentSpecies?.team ?? []),
+    ...projectSpecies,
+    ...WAY_CANGUK,
+  ].filter(notLabel);
   const myReasons = recentReasons?.mine ?? [];
   const otherReasons = recentReasons?.team ?? [];
 
@@ -508,7 +616,7 @@ function AnswerPanel({
         setPending(null);
         if (opts.trueSpecies) refetchSpecies();
         if (opts.reason) refetchReasons();
-        onDone(updated);
+        onDone(updated, !answered && answer == null);
       } catch (e) {
         if (isAxiosError(e) && e.response?.status === 409) {
           toast.error(
@@ -525,7 +633,17 @@ function AnswerPanel({
         setBusy(false);
       }
     },
-    [busy, task, refetch, onDone, onSkip, refetchSpecies, refetchReasons],
+    [
+      busy,
+      task,
+      refetch,
+      onDone,
+      onSkip,
+      refetchSpecies,
+      refetchReasons,
+      answered,
+      answer,
+    ],
   );
 
   const press = useCallback(
@@ -553,11 +671,25 @@ function AnswerPanel({
   useHotkeys("3", () => press("3"), { preventDefault: true }, [press]);
   useHotkeys("escape", () => setPending(null), []);
 
-  const labelText = labels.length > 0 ? labels.join(" / ") : t("(tanpa label)");
+  const labelText =
+    labels.length > 0
+      ? labels.map(speciesText).join(" / ")
+      : t("(tanpa label)");
+  const labelNode =
+    labels.length > 0
+      ? labels.map((l, i) => (
+          <span key={l}>
+            {i > 0 && " / "}
+            <SpeciesName value={l} />
+          </span>
+        ))
+      : t("(tanpa label)");
   const savedText = answer
     ? tagValue(answer) +
       (savedReason ? ` · ${tagValue(savedReason)}` : "") +
-      (savedSpecies ? ` · ${tagValue(savedSpecies)}` : "")
+      (savedSpecies
+        ? ` · ${scientific(savedSpecies) ? speciesText(savedSpecies) : tagValue(savedSpecies)}`
+        : "")
     : null;
 
   const btn =
@@ -580,7 +712,7 @@ function AnswerPanel({
           <>
             <p className="text-lg">
               {t("Apakah suara di dalam kotak adalah")}{" "}
-              <span className="font-bold">{labelText}</span>?
+              <span className="font-bold">{labelNode}</span>?
             </p>
             <div className="flex flex-row flex-wrap items-center gap-3">
               {ANSWERS.map((a) => (
@@ -603,8 +735,15 @@ function AnswerPanel({
                 </button>
               ))}
               {savedText && (
-                <p className="text-sm text-stone-500 dark:text-stone-400">
-                  {t('Jawaban tersimpan: "{a}".', { a: savedText })}
+                <p className="text-sm text-stone-600 dark:text-stone-300">
+                  {t('Jawaban tersimpan: "{a}".', { a: savedText })}{" "}
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                    {t("Lanjut dengan Berikutnya")}
+                    <kbd className="ml-1 rounded bg-stone-200 px-1 text-xs font-normal dark:bg-stone-700 [@media(hover:none)]:hidden">
+                      →
+                    </kbd>
+                    {t(", atau klik jawaban lain untuk mengubahnya.")}
+                  </span>
                 </p>
               )}
             </div>
@@ -624,7 +763,10 @@ function AnswerPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => submit("tidak yakin", { reason: r.value })}
-                  className={classNames(btn, "bg-amber-500 hover:bg-amber-600 text-stone-900")}
+                  className={classNames(
+                    btn,
+                    "bg-amber-500 hover:bg-amber-600 text-stone-900",
+                  )}
                 >
                   {t(r.label)}{" "}
                   <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
@@ -655,7 +797,9 @@ function AnswerPanel({
             <p className="text-lg">
               <span className="font-bold">{t("Tidak")}</span>
               {". "}
-              {t("Kalau bukan {s}, apa yang terdengar di dalam kotak?", { s: labelText })}
+              {t("Kalau bukan {s}, apa yang terdengar di dalam kotak?", {
+                s: labelText,
+              })}
             </p>
             <div className="flex flex-row flex-wrap items-center gap-3">
               {NOT_SPECIES.map((n) => (
@@ -664,7 +808,10 @@ function AnswerPanel({
                   type="button"
                   disabled={busy}
                   onClick={() => submit("tidak", { trueSpecies: n.value })}
-                  className={classNames(btn, "bg-red-700 hover:bg-red-800 text-white")}
+                  className={classNames(
+                    btn,
+                    "bg-red-700 hover:bg-red-800 text-white",
+                  )}
                 >
                   {t(n.label)}{" "}
                   <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
@@ -683,7 +830,10 @@ function AnswerPanel({
               onBack={() => setPending(null)}
             />
             <Chips
-              values={(mySpecies.length > 0 ? mySpecies : projectSpecies).slice(0, 8)}
+              values={(mySpecies.length > 0 ? mySpecies : projectSpecies).slice(
+                0,
+                8,
+              )}
               disabled={busy}
               onPick={(v) => submit("tidak", { trueSpecies: v })}
             />
@@ -702,5 +852,136 @@ function AnswerPanel({
         </details>
       </div>
     </>
+  );
+}
+
+const MINE_FILTERS = [
+  { value: null, label: "Semua" },
+  { value: "ya", label: "Ya" },
+  { value: "tidak", label: "Tidak" },
+  { value: "tidak yakin", label: "Tidak yakin" },
+] as const;
+
+/* RIMBA: the clips this annotator answered, newest first (their own results).
+ * Clicking a row reopens the clip so the answer can be checked or corrected.
+ * Only the claimed label and their own answer are shown, nothing about where
+ * the clip comes from. */
+function MyAnswers({
+  projectUuid,
+  current,
+  onOpen,
+}: {
+  projectUuid: string;
+  current?: string;
+  onOpen: (taskUuid: string) => void;
+}) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["rimba-mine", projectUuid],
+    queryFn: () => api.annotationTasks.mine(projectUuid),
+  });
+  const [filter, setFilter] = useState<string | null>(null);
+  const rows: MyAnswer[] = useMemo(
+    () => (data ?? []).filter((r) => filter == null || r.answer === filter),
+    [data, filter],
+  );
+  const count = (v: string | null) =>
+    (data ?? []).filter((r) => v == null || r.answer === v).length;
+  const when = (d: Date) =>
+    d.toLocaleString(locale(), {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Jakarta",
+    });
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800">
+      <div className="flex flex-row flex-wrap items-center gap-2">
+        <h3 className="mr-2 font-semibold">{t("Jawabanku")}</h3>
+        {MINE_FILTERS.map((f) => (
+          <button
+            key={f.label}
+            type="button"
+            onClick={() => setFilter(f.value)}
+            className={classNames(
+              "rounded-full border px-3 py-0.5 text-sm",
+              filter === f.value
+                ? "border-emerald-700 bg-emerald-700 text-white"
+                : "border-stone-300 hover:bg-stone-100 dark:border-stone-600 dark:hover:bg-stone-700",
+            )}
+          >
+            {t(f.label)} ({count(f.value)})
+          </button>
+        ))}
+        <span className="text-xs text-stone-500 dark:text-stone-400">
+          {t("Klik baris untuk membuka lagi klipnya dan memperbaiki jawaban.")}
+        </span>
+      </div>
+      {isLoading ? (
+        <p className="text-sm text-stone-500">{t("Memuat…")}</p>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-stone-500">{t("Belum ada jawaban.")}</p>
+      ) : (
+        <div className="max-h-96 overflow-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-white text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+              <tr>
+                <th className="py-1 pr-3">{t("Waktu (WIB)")}</th>
+                <th className="py-1 pr-3">{t("Label di kotak")}</th>
+                <th className="py-1 pr-3">{t("Jawaban")}</th>
+                <th className="py-1 pr-3">{t("Keterangan")}</th>
+                <th className="py-1">{t("Catatan")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr
+                  key={r.task_uuid}
+                  onClick={() => onOpen(r.task_uuid)}
+                  className={classNames(
+                    "cursor-pointer border-t border-stone-100 hover:bg-emerald-50 dark:border-stone-700 dark:hover:bg-stone-700",
+                    r.task_uuid === current &&
+                      "bg-emerald-50 dark:bg-stone-700",
+                  )}
+                >
+                  <td className="whitespace-nowrap py-1 pr-3">
+                    {when(r.answered_on)}
+                  </td>
+                  <td className="py-1 pr-3">
+                    {r.label.map((l, i) => (
+                      <span key={l}>
+                        {i > 0 && " / "}
+                        <SpeciesName value={l} />
+                      </span>
+                    ))}
+                  </td>
+                  <td
+                    className={classNames(
+                      "py-1 pr-3 font-semibold",
+                      r.answer === "ya" &&
+                        "text-emerald-700 dark:text-emerald-300",
+                      r.answer === "tidak" && "text-red-700 dark:text-red-400",
+                      r.answer === "tidak yakin" && "text-amber-600",
+                    )}
+                  >
+                    {r.answer ? tagValue(r.answer) : "–"}
+                  </td>
+                  <td className="py-1 pr-3">
+                    {r.true_species ? (
+                      <SpeciesName value={r.true_species} />
+                    ) : r.reason ? (
+                      tagValue(r.reason)
+                    ) : (
+                      ""
+                    )}
+                  </td>
+                  <td className="py-1">{r.notes > 0 ? r.notes : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }

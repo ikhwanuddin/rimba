@@ -17,6 +17,7 @@ const DEFAULT_ENDPOINTS = {
   answer: "/api/v1/annotation_tasks/answer/",
   progress: "/api/v1/annotation_tasks/progress/",
   recent: "/api/v1/annotation_tasks/recent/",
+  mine: "/api/v1/annotation_tasks/mine/",
   report: "/api/v1/annotation_tasks/report/",
   reportCsv: "/api/v1/annotation_tasks/report/csv/",
 };
@@ -33,8 +34,21 @@ export const ProgressSchema = z.object({
   days: z.array(z.string()),
   answers: z.record(z.number()),
   my_answers: z.record(z.number()),
+  names: z.record(z.string()).default({}),
 });
 export type Progress = z.infer<typeof ProgressSchema>;
+
+/* RIMBA: one clip the annotator answered (their own results), newest first. */
+export const MyAnswerSchema = z.object({
+  task_uuid: z.string(),
+  answered_on: z.coerce.date(),
+  label: z.array(z.string()),
+  answer: z.string().nullable(),
+  reason: z.string().nullable(),
+  true_species: z.string().nullable(),
+  notes: z.number(),
+});
+export type MyAnswer = z.infer<typeof MyAnswerSchema>;
 
 /* RIMBA: values given before for an answer field (autocomplete), newest first. */
 export const RecentSchema = z.object({
@@ -289,6 +303,13 @@ export function registerAnnotationTasksAPI(
     return RecentSchema.parse(response.data);
   }
 
+  async function mine(annotationProjectUuid: string): Promise<MyAnswer[]> {
+    const response = await instance.get(endpoints.mine, {
+      params: { annotation_project_uuid: annotationProjectUuid },
+    });
+    return z.array(MyAnswerSchema).parse(response.data);
+  }
+
   async function report(annotationProjectUuid: string): Promise<Report> {
     const response = await instance.get(endpoints.report, {
       params: { annotation_project_uuid: annotationProjectUuid },
@@ -306,6 +327,7 @@ export function registerAnnotationTasksAPI(
     answer,
     progress,
     recent,
+    mine,
     report,
     reportCsvUrl,
     createMany,

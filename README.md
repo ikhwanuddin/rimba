@@ -37,9 +37,13 @@ spectrogram tools and adds:
   Not sure needs a reason (tag `alasan`: faint, overlapping, similar to another species, or typed) and No needs
   what was actually heard (tag `spesies_benar`: a species picked or typed, with suggestions from the annotator's
   recent entries (`GET /api/v1/annotation_tasks/recent/`), or `tidak tahu` / `bukan burung` / `tidak ada suara`);
-  the box label is never changed;
+  the box label is never changed and the box (the 3 s BirdNET window) cannot be edited; the whole 6 s clip is shown;
+  after answering the clip stays open until Next (or →), and species are named Latin first
+  ("*Malacopteron magnirostre* (Moustached Babbler)", also searchable by Latin name);
+- "My answers": each annotator's own answers (`GET /api/v1/annotation_tasks/mine/`), any of which can be reopened
+  and corrected;
 - a shared clip queue with a 30 min lease (`POST /api/v1/annotation_tasks/claim/`, `.../answer/`) and a progress endpoint;
-- a home dashboard (team progress, answers per day, finish estimate);
+- a home dashboard (team progress, answers per day, finish estimate, clips answered per annotator for everyone);
 - an admin report per project (`GET /api/v1/annotation_tasks/report/`, CSV at `.../report/csv/`): progress per
   species × method × 0.05 score class, answers and precision with the share of Not sure (flagged above 15%),
   what was heard after No, annotator notes and Not sure reasons, and each annotator's pace;

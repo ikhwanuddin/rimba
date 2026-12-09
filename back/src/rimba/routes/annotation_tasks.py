@@ -86,6 +86,24 @@ class Progress(BaseModel):
     days: list[str]
     answers: dict[str, int]
     my_answers: dict[str, int]
+    # username -> display name, so the dashboard can show people, not logins
+    names: dict[str, str] = {}
+
+
+class MyAnswer(BaseModel):
+    """One clip the annotator answered (their own results list).
+
+    Only the claimed label and the annotator's own answer: nothing that says
+    where the clip comes from, so the list stays blind.
+    """
+
+    task_uuid: UUID
+    answered_on: datetime.datetime
+    label: list[str]
+    answer: str | None
+    reason: str | None
+    true_species: str | None
+    notes: int
 
 
 WIB = datetime.timedelta(hours=7)
@@ -279,16 +297,22 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         total = await session.scalar(
             select(func.count(T.id)).where(T.annotation_project_id == project.id))
         done = (await session.execute(
-            select(B.annotation_task_id, U.username, B.created_on)
+            select(B.annotation_task_id, U.username, B.created_on, U.name)
             .join(T, T.id == B.annotation_task_id).join(U, U.id == B.user_id)
             .where(T.annotation_project_id == project.id, B.state == AnnotationState.completed)
         )).all()
         today = (datetime.datetime.now(datetime.timezone.utc) + WIB).date()
         days = [today - datetime.timedelta(days=DAYS - 1 - i) for i in range(DAYS)]
         index = {d: i for i, d in enumerate(days)}
-        by_user, by_day, my_by_day = {}, [0] * DAYS, [0] * DAYS
-        for _, name, created_on in done:
+        by_user, by_day, my_by_day, names = {}, [0] * DAYS, [0] * DAYS, {}
+        # every active annotator is listed, also before their first answer (0)
+        for name, display in (await session.execute(
+            select(U.username, U.name).where(U.is_active.is_(True), U.is_superuser.is_(False))
+        )).all():
+            by_user[name], names[name] = 0, display or name
+        for _, name, created_on, display in done:
             by_user[name] = by_user.get(name, 0) + 1
+            names[name] = display or name
             i = index.get((_naive_utc(created_on) + WIB).date())
             if i is not None:
                 by_day[i] += 1
@@ -306,10 +330,66 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             if name == user.username:
                 my_answers[value] = my_answers.get(value, 0) + 1
         return Progress(done_by_me=by_user.get(user.username, 0),
-                        remaining=total - len({t for t, _, _ in done}), total=total,
+                        remaining=total - len({t for t, *_ in done}), total=total,
                         by_user=by_user, today_by_me=my_by_day[-1], today_total=by_day[-1],
                         by_day=by_day, my_by_day=my_by_day, days=[d.isoformat() for d in days],
-                        answers=answers, my_answers=my_answers)
+                        answers=answers, my_answers=my_answers, names=names)
+
+    @annotation_tasks_router.get("/mine/", response_model=list[MyAnswer])
+    async def my_answers(
+        session: Session,
+        annotation_project_uuid: UUID,
+        user: Annotated[schemas.SimpleUser, Depends(active_user)],
+    ):
+        """RIMBA: the clips this annotator answered in a project, newest first.
+
+        Lets annotators look back at their own results and reopen a clip to
+        correct it (answer_task accepts a new answer from whoever answered it).
+        """
+        T, B = models.AnnotationTask, models.AnnotationStatusBadge
+        CT, Tag, CN = models.ClipAnnotationTag, models.Tag, models.ClipAnnotationNote
+        SE, SET = models.SoundEventAnnotation, models.SoundEventAnnotationTag
+        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        rows = (await session.execute(
+            select(T.uuid, T.clip_annotation_id, B.created_on)
+            .join(B, B.annotation_task_id == T.id)
+            .where(T.annotation_project_id == project.id, B.user_id == user.id,
+                   B.state == AnnotationState.completed)
+        )).all()
+        ca_ids = [ca for _, ca, _ in rows]
+        if not ca_ids:
+            return []
+        mine: dict[int, dict[str, str]] = {}
+        latest: dict[int, datetime.datetime] = {}
+        for ca, key, value, created_on in (await session.execute(
+            select(CT.clip_annotation_id, Tag.key, Tag.value, CT.created_on)
+            .join(Tag, Tag.id == CT.tag_id)
+            .where(CT.clip_annotation_id.in_(ca_ids), CT.created_by_id == user.id,
+                   Tag.key.in_((ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY)))
+        )).all():
+            mine.setdefault(ca, {})[key] = value
+            if ca not in latest or created_on > latest[ca]:
+                latest[ca] = created_on
+        labels: dict[int, list[str]] = {}
+        for ca, value in (await session.execute(
+            select(SE.clip_annotation_id, Tag.value)
+            .join(SET, SET.sound_event_annotation_id == SE.id).join(Tag, Tag.id == SET.tag_id)
+            .where(SE.clip_annotation_id.in_(ca_ids), Tag.key == SPECIES_KEY)
+        )).all():
+            if value not in labels.setdefault(ca, []):
+                labels[ca].append(value)
+        notes = dict((await session.execute(
+            select(CN.clip_annotation_id, func.count(CN.note_id))
+            .where(CN.clip_annotation_id.in_(ca_ids)).group_by(CN.clip_annotation_id)
+        )).all())
+        out = [
+            MyAnswer(task_uuid=uuid, answered_on=latest.get(ca, done_on), label=labels.get(ca, []),
+                     answer=mine.get(ca, {}).get(ANSWER_KEY), reason=mine.get(ca, {}).get(REASON_KEY),
+                     true_species=mine.get(ca, {}).get(TRUE_SPECIES_KEY), notes=notes.get(ca, 0))
+            for uuid, ca, done_on in rows
+        ]
+        out.sort(key=lambda a: _naive_utc(a.answered_on), reverse=True)
+        return out
 
     @annotation_tasks_router.get("/report/")
     async def project_report(

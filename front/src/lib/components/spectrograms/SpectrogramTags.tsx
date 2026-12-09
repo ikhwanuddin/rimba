@@ -2,10 +2,12 @@ import classNames from "classnames";
 import { useMemo } from "react";
 import type { CSSProperties, ComponentProps, FC, ReactNode } from "react";
 
+import SpeciesName from "@/lib/components/SpeciesName";
 import { CloseIcon } from "@/lib/components/icons";
 
 import useElementSize from "@/lib/hooks/utils/useElementSize";
 
+import { t, tagText, tagValue } from "@/lib/i18n";
 import type {
   Dimensions,
   SoundEventAnnotation,
@@ -27,7 +29,6 @@ import {
 } from "@/lib/utils/tags";
 
 import AddTagButton from "../tags/AddTagButton";
-import { t, tagText, tagValue } from "@/lib/i18n";
 
 export default function SpectrogramTags({
   children,
@@ -165,7 +166,11 @@ export function SpectrogramTag({
           cls.border,
         )}
       />
-      {tagValue(tag.value)}
+      {tag.key === "species" ? (
+        <SpeciesName value={tag.value} />
+      ) : (
+        tagValue(tag.value)
+      )}
       {!disabled && (
         <button
           type="button"

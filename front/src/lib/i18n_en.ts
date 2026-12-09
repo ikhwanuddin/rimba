@@ -513,6 +513,21 @@ const EN: Record<string, string> = {
   "tanpa strata": "no strata",
   "{a} dari {n} klip terjawab di kelas {k}":
     "{a} of {n} clips answered in class {k}",
+  // WCS feedback 9 Dec (0.12): manual next, own answers, scientific names
+  "Gagal membuka klip. Coba lagi.": "Could not open the clip. Try again.",
+  "Tutup jawabanku": "Close my answers",
+  "Jawabanku ({n})": "My answers ({n})",
+  Jawabanku: "My answers",
+  "Lanjut dengan Berikutnya": "Go on with Next",
+  ", atau klik jawaban lain untuk mengubahnya.":
+    ", or click another answer to change it.",
+  "Klik baris untuk membuka lagi klipnya dan memperbaiki jawaban.":
+    "Click a row to reopen the clip and correct the answer.",
+  "Waktu (WIB)": "Time (WIB)",
+  "Label di kotak": "Label in the box",
+  Keterangan: "Details",
+  "Komposisi jawabanmu": "Your answer mix",
+  "Lihat dan perbaiki jawabanku →": "See and correct my answers →",
 };
 
 export default EN;
