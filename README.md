@@ -46,7 +46,8 @@ spectrogram tools and adds:
 - blind clip features: `rimba_metode` (0 mono, 1 beam), `rimba_skor` (BirdNET score) and `rimba_sumber`
   (1 season sample, 2 unboxed beam claim) are removed from every API response to non-admins, and filtering by them
   is refused, so annotators cannot see where a clip came from;
-- an Indonesian and English interface, readable tag colours, a kHz frequency axis and admin-only menus.
+- an Indonesian and English interface, readable tag colours, a kHz frequency axis and admin-only menus;
+- no self-registration: `POST /api/v1/auth/register` only works for a logged-in admin, who creates each account.
 
 If you use RIMBA in research, please also cite Whombat:
 
