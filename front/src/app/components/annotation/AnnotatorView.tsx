@@ -44,6 +44,7 @@ import {
   commonFromScientific,
   scientific,
   speciesText,
+  sumatran,
 } from "@/lib/species_names";
 import type {
   AnnotationProject,
@@ -475,9 +476,11 @@ function TextPick({
     const v = value.split(/\s+/).filter(Boolean).join(" ");
     if (!v) return;
     onPick(
-      all.find((s) => s.toLowerCase() === v.toLowerCase()) ??
-        commonFromScientific(v) ??
-        v,
+      sumatran(
+        all.find((s) => s.toLowerCase() === v.toLowerCase()) ??
+          commonFromScientific(v) ??
+          v,
+      ),
     );
   };
   return (
@@ -891,22 +894,14 @@ function AnswerPanel({
                 8,
               )}
               disabled={busy}
-              onPick={(v) => submit("tidak", { trueSpecies: v })}
+              onPick={(v) => submit("tidak", { trueSpecies: sumatran(v) })}
             />
             {back}
           </>
         )}
       </div>
-      <div className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800">
-        <details className="text-sm">
-          <summary className="cursor-pointer text-emerald-700 underline dark:text-emerald-300 w-fit">
-            {t("Catatan (opsional)")}
-          </summary>
-          <div className="mt-2">
-            <ClipAnnotationNotes clipAnnotation={data} />
-          </div>
-        </details>
-      </div>
+      {/* WCS asked for the notes open, not behind a click (10 Dec 2026). */}
+      <ClipAnnotationNotes clipAnnotation={data} />
     </>
   );
 }
