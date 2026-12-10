@@ -136,7 +136,7 @@ Write to the contact below.
 
 ## Contact
 
-Rifqi Ikhwanuddin, rifqi.ikhwanuddin@tf.itera.ac.id.
+Rifqi Ikhwanuddin, ri322@ic.ac.uk.
 
 ## Licence
 
