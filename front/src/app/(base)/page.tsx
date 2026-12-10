@@ -243,26 +243,32 @@ function Annotators({
         </p>
       ) : (
         rows.map(([u, n]) => (
-          <div key={u} className="flex items-center gap-3 text-sm">
-            <span
-              className={
-                "w-32 shrink-0 truncate " +
-                (u === me
-                  ? "font-bold text-emerald-700 dark:text-emerald-300"
-                  : "font-medium")
-              }
-              title={u}
-            >
-              {names[u] ?? u}
-              {u === me ? ` (${t("kamu")})` : ""}
-            </span>
-            <div className="h-2.5 flex-1 rounded-full bg-stone-100 dark:bg-stone-700">
+          <div key={u} className="flex flex-col gap-1 text-sm">
+            <div className="flex items-baseline justify-between gap-3">
+              <span
+                className={
+                  "min-w-0 break-words " +
+                  (u === me
+                    ? "font-bold text-emerald-700 dark:text-emerald-300"
+                    : "font-medium")
+                }
+                title={u}
+              >
+                {names[u] ?? u}
+                {u === me && (
+                  <span className="ml-2 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
+                    {t("kamu")}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">{n}</span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-stone-100 dark:bg-stone-700">
               <div
                 className="h-2.5 rounded-full bg-emerald-600"
                 style={{ width: `${(100 * n) / max}%` }}
               />
             </div>
-            <span className="w-8 text-right font-semibold">{n}</span>
           </div>
         ))
       )}

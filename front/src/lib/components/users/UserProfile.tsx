@@ -213,7 +213,7 @@ export default function UserProfile(props: { user: User }) {
             {initials(user)}
           </div>
           <div className="min-w-0 pt-3">
-            <h2 className="truncate text-xl font-semibold text-stone-900 dark:text-stone-100">
+            <h2 className="break-words text-xl font-semibold text-stone-900 dark:text-stone-100">
               {user.name || user.username}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-stone-500 dark:text-stone-400">

@@ -44,6 +44,11 @@ function NavLink({
   );
 }
 
+function firstName(user?: User) {
+  const full = (user?.name || user?.username || "").trim();
+  return full.split(/\s+/)[0] ?? full;
+}
+
 function UserMenu({ user, onLogout }: { user?: User; onLogout?: () => void }) {
   const {
     logout: { mutate: logout },
@@ -54,7 +59,12 @@ function UserMenu({ user, onLogout }: { user?: User; onLogout?: () => void }) {
     <Menu as="div" className="relative">
       <Menu.Button className="inline-flex items-center gap-1 rounded-md px-1.5 py-2 text-sm font-semibold sm:px-3 text-stone-700 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-700">
         <UserCircleIcon className="h-5 w-5" />
-        <span className="hidden max-w-[12rem] truncate sm:inline">
+        {/* Tidak dipotong: layar sedang tampil nama depan, layar lebar
+            nama lengkap; nama lengkap selalu ada di kepala menu. */}
+        <span className="hidden whitespace-nowrap sm:inline lg:hidden">
+          {firstName(user)}
+        </span>
+        <span className="hidden whitespace-nowrap lg:inline">
           {user?.name || user?.username}
         </span>
         <ChevronDownIcon className="h-4 w-4" />
@@ -69,6 +79,16 @@ function UserMenu({ user, onLogout }: { user?: User; onLogout?: () => void }) {
         leaveTo="transform opacity-0 scale-95"
       >
         <Menu.Items className="absolute right-0 z-50 mt-1 w-60 rounded-md border border-stone-200 bg-white p-1 shadow-lg dark:border-stone-700 dark:bg-stone-800">
+          <div className="border-b border-stone-200 px-3 pb-2 pt-1.5 dark:border-stone-700">
+            <p className="break-words text-sm font-semibold text-stone-900 dark:text-stone-100">
+              {user?.name || user?.username}
+            </p>
+            {user?.name && (
+              <p className="break-words text-xs text-stone-500 dark:text-stone-400">
+                {user.username}
+              </p>
+            )}
+          </div>
           <Menu.Item>
             {({ active }) => (
               <a
