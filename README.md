@@ -122,10 +122,24 @@ uv run -q --with fonttools python scripts/rimba/make_logo.py  # logos (Indonesia
 Interface texts are written in Indonesian in the code and wrapped in `t()`
 (`front/src/lib/i18n.ts`); the English texts are in `front/src/lib/i18n_en.ts`.
 
+## Hosting and support
+
+RIMBA is free to use, modify and share under GPL-3.0. If your team would rather
+not run the server yourselves, I offer paid help:
+
+- installation on your own server or cloud (domain, HTTPS, Google sign-in),
+- hosting and maintenance (updates, hourly backups, monitoring),
+- project setup (importing clips, species lists, inviting annotators),
+- training for annotators and reports for the project lead.
+
+Write to the contact below.
+
 ## Contact
 
 Rifqi Ikhwanuddin, ri322@ic.ac.uk.
 
 ## Licence
 
-GPL-3.0, as Whombat (see `LICENSE`). Whombat's original authors are listed in `back/AUTHORS.md`.
+GPL-3.0, as Whombat (see `LICENSE`). Anyone may use, change and share RIMBA; a
+changed version that is distributed must also be released under GPL-3.0. Whombat's original authors are listed in
+`back/AUTHORS.md`.
