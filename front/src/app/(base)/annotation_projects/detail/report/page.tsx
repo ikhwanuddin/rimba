@@ -17,24 +17,12 @@ import AnnotationProjectContext from "@/app/contexts/annotationProject";
 
 import type { Report } from "@/lib/api/annotation_tasks";
 import { locale, num, t, tagValue } from "@/lib/i18n";
+import { ago, seenDot, whenWIB as when } from "@/lib/utils/time";
 
 type Group = { species: string; metode: string };
 
 const fmtPct = (x: number | null) =>
   x == null ? "–" : `${Math.round(100 * x)}%`;
-
-function when(iso: string | null) {
-  if (!iso) return "–";
-  return (
-    new Date(iso).toLocaleString(locale(), {
-      timeZone: "Asia/Jakarta",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }) + " WIB"
-  );
-}
 
 function Section({
   title,
@@ -509,16 +497,6 @@ function Annotators({ r }: { r: Report }) {
   );
 }
 
-/* "3 jam lalu" / "3 hours ago" in the interface language. */
-function ago(iso: string, now: number) {
-  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
-  if (s < 60) return t("baru saja");
-  if (s < 3600) return rtf.format(-Math.floor(s / 60), "minute");
-  if (s < 86400) return rtf.format(-Math.floor(s / 3600), "hour");
-  return rtf.format(-Math.floor(s / 86400), "day");
-}
-
 function Accounts({ r, now }: { r: Report; now: number }) {
   if (r.accounts.length === 0)
     return (
@@ -529,16 +507,7 @@ function Accounts({ r, now }: { r: Report; now: number }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {r.accounts.map((a) => {
-        const age =
-          a.last_seen == null ? null : now - new Date(a.last_seen).getTime();
-        const dot =
-          age == null
-            ? "bg-stone-300 dark:bg-stone-600"
-            : age < 15 * 60_000
-              ? "bg-emerald-500 ring-4 ring-emerald-500/20"
-              : age < 24 * 3600_000
-                ? "bg-amber-400"
-                : "bg-stone-400 dark:bg-stone-500";
+        const dot = seenDot(a.last_seen, now);
         return (
           <li
             key={a.username}

@@ -265,6 +265,7 @@ export {
   Cog8ToothIcon as SettingsIcon,
   CursorArrowRaysIcon as SelectIcon,
   DocumentDuplicateIcon as RecordingsIcon,
+  DocumentDuplicateIcon as CopyIcon,
   DocumentIcon as RecordingIcon,
   DocumentMagnifyingGlassIcon as ExplorationIcon,
   DocumentPlusIcon as NewRecordingIcon,

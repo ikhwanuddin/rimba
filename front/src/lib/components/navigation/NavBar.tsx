@@ -136,6 +136,11 @@ const MANAGE = [
     label: "2. Proyek anotasi",
     note: "Pekerjaan anotasi: klip yang ditanyakan, label, petunjuk, dan jawaban.",
   },
+  {
+    href: "/accounts/",
+    label: "3. Akun",
+    note: "Buat akun anotator, atur ulang kata sandi, nonaktifkan akun.",
+  },
 ];
 
 function ManageMenu({ active }: { active: boolean }) {
@@ -216,7 +221,8 @@ export function NavBar({
           <ManageMenu
             active={
               pathname.startsWith("/annotation_projects") ||
-              pathname.startsWith("/datasets")
+              pathname.startsWith("/datasets") ||
+              pathname.startsWith("/accounts")
             }
           />
         )}

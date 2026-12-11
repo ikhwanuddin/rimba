@@ -722,6 +722,118 @@ const EN: Record<string, string> = {
   "{n} klip ditambahkan ke proyek": "{n} clips added to the project",
   "→ {n} klip @ {len} detik": "→ {n} clips of {len} s",
   Sumber: "Source",
+  // RIMBA 0.15: Kelola -> Akun, Label page, Overview
+  "Nama pengguna atau email itu sudah dipakai akun lain.":
+    "That username or email is already used by another account.",
+  "Email itu sudah dipakai akun lain.":
+    "That email is already used by another account.",
+  "Isian belum benar. Periksa lagi.":
+    "Some fields are not right yet. Please check them.",
+  "Gagal menyimpan. Coba lagi.": "Could not save. Please try again.",
+  Akun: "Accounts",
+  "Buat akun untuk anotator, atur ulang kata sandi, atau nonaktifkan akun yang tidak dipakai lagi. Akun tidak dihapus supaya jawabannya tetap tercatat atas namanya.":
+    "Create annotator accounts, reset passwords, or switch off accounts no longer in use. Accounts are never deleted, so their answers stay under their name.",
+  anotator: "annotators",
+  "aktif 15 menit terakhir": "active in the last 15 minutes",
+  "Buat akun": "Create account",
+  Anda: "You",
+  "Ganti nama": "Rename",
+  "Atur ulang sandi": "Reset password",
+  Nonaktifkan: "Switch off",
+  "Aktifkan lagi": "Switch on again",
+  "Acak lagi": "New random",
+  Alamat: "Address",
+  "Salin sekarang dan kirim lewat jalur pribadi. Kata sandi ini tidak bisa dilihat lagi setelah jendela ditutup; kalau lupa, atur ulang saja.":
+    "Copy it now and send it privately. The password cannot be shown again once this window closes; if it is forgotten, just reset it.",
+  Tersalin: "Copied",
+  "Salin info masuk": "Copy sign-in details",
+  "Akun siap": "Account ready",
+  "Buat akun anotator": "Create annotator account",
+  "Akun {u} sudah dibuat.": "Account {u} has been created.",
+  "Nama tampilan": "Display name",
+  "Nama orangnya, tampil di Laporan. Contoh: Laji Utoyo.":
+    "The person's name, shown in the Report. Example: Laji Utoyo.",
+  "Huruf kecil, angka, titik, - atau _ saja, tanpa spasi.":
+    "Lowercase letters, digits, dot, - or _ only, no spaces.",
+  "Dipakai untuk masuk. Huruf kecil tanpa spasi.":
+    "Used to sign in. Lowercase, no spaces.",
+  "Email (opsional)": "Email (optional)",
+  "Hanya penanda; RIMBA tidak mengirim email. Masuk ke situs tetap lewat Cloudflare Access.":
+    "Only a marker; RIMBA sends no email. Reaching the site still goes through Cloudflare Access.",
+  "Dibuat acak dan mudah dibaca. Boleh diganti, minimal 8 karakter. Anotator bisa menggantinya sendiri di Profil.":
+    "Random and easy to read. You may change it, at least 8 characters. Annotators can change it themselves in Profile.",
+  "Menyimpan…": "Saving…",
+  "Nama disimpan.": "Name saved.",
+  "Ganti nama tampilan": "Change display name",
+  "Nama pengguna @{u} tidak berubah.": "The username @{u} stays the same.",
+  "Atur ulang kata sandi": "Reset password",
+  "Kata sandi {u} sudah diganti.": "{u}'s password has been changed.",
+  "Untuk {name} (@{u}) yang lupa kata sandinya. Kata sandi lama langsung tidak berlaku.":
+    "For {name} (@{u}) who forgot their password. The old password stops working at once.",
+  "Akun dinonaktifkan.": "Account switched off.",
+  "Akun diaktifkan lagi.": "Account switched on again.",
+  "Nonaktifkan {name}?": "Switch off {name}?",
+  "Aktifkan lagi {name}?": "Switch {name} on again?",
+  "@{u} langsung tidak bisa masuk dan memakai RIMBA. Jawaban yang sudah diberikan tetap tersimpan atas namanya. Bisa diaktifkan lagi kapan saja.":
+    "@{u} can no longer sign in or use RIMBA, starting now. Answers already given stay under their name. You can switch the account on again at any time.",
+  "@{u} bisa masuk lagi dengan kata sandi yang lama.":
+    "@{u} can sign in again with the old password.",
+  "Label {v} ditambahkan.": "Label {v} added.",
+  "Label adalah nama yang menempel pada jawaban. Yang perlu Anda atur hanya label spesies; label jawaban, spesies benar, dan alasan dibuat otomatis dari jawaban anotator.":
+    "Labels are the names attached to answers. Only species labels need your attention; answer, true species and reason labels are created automatically from the annotators’ answers.",
+  "Cari label di proyek ini…": "Search labels in this project…",
+  "Label {v} dilepas dari proyek.": "Label {v} removed from the project.",
+  otomatis: "automatic",
+  "Belum ada. Tambahkan lewat panel Tambah label.":
+    "None yet. Add one with the Add label panel.",
+  "belum dipakai": "not used yet",
+  "{n} kotak": "{n} boxes",
+  "1 kotak": "1 box",
+  "1 klip": "1 clip",
+  "{n} klip": "{n} clips",
+  "Dipakai di jawaban tapi belum ada di daftar label proyek. Klik untuk menambahkannya.":
+    "Used in answers but not in the project's label list. Click to add it.",
+  "+ ke proyek": "+ to project",
+  Lepas: "Remove",
+  "Lepas dari proyek. Jawaban yang sudah memakai label ini tidak terhapus.":
+    "Remove from the project. Answers that already use this label are kept.",
+  "Lepas dari proyek": "Remove from project",
+  Spesies: "Species",
+  "Jenis lain": "Other kind",
+  "Nama jenis": "Kind name",
+  "contoh: kualitas": "e.g. quality",
+  "Nama spesies": "Species name",
+  "Nama label": "Label name",
+  "Ketik nama Inggris atau Latin…": "Type the English or Latin name…",
+  "Ketik nama label…": "Type the label name…",
+  "Saran diambil dari daftar burung Way Canguk (nama eBird). Nama Latin otomatis disimpan sebagai nama Inggrisnya.":
+    "Suggestions come from the Way Canguk bird list (eBird names). A Latin name is saved as its English name.",
+  "sudah ada": "already added",
+  Tambah: "Add",
+  "Tetap buat label baru": "Create a new label anyway",
+  "Buat label baru": "Create new label",
+  "Kelola label →": "Manage labels →",
+  "{n} jawaban": "{n} answers",
+  "+{n} lainnya": "+{n} more",
+  "Masalah dari anotator": "Issues from annotators",
+  "Tidak ada masalah terbuka. Catatan bertanda masalah dari anotator akan muncul di sini.":
+    "No open issues. Notes that annotators flag as an issue appear here.",
+  "Catatan kotak": "Box note",
+  "Masalah ditandai selesai.": "Issue marked as resolved.",
+  "Spesies yang ditanyakan. Juga muncul sebagai pilihan cepat saat anotator menjawab Tidak dan memilih spesies yang sebenarnya terdengar.":
+    "The species asked about. Also offered as quick picks when an annotator answers No and chooses the species actually heard.",
+  "Diisi otomatis dari tombol Ya / Tidak / Tidak yakin.":
+    "Filled in automatically from the Yes / No / Not sure buttons.",
+  "Diisi otomatis: spesies yang menurut anotator sebenarnya terdengar.":
+    "Filled in automatically: the species the annotator says was actually heard.",
+  "Diisi otomatis: alasan anotator memilih Tidak yakin.":
+    "Filled in automatically: why the annotator chose Not sure.",
+  "3. Akun": "3. Accounts",
+  "Buat akun anotator, atur ulang kata sandi, nonaktifkan akun.":
+    "Create annotator accounts, reset passwords, switch accounts off.",
+  "Kata sandi minimal 8 karakter.": "The password needs at least 8 characters.",
+  "Kata sandi tidak boleh sama dengan nama pengguna.":
+    "The password cannot be the same as the username.",
 };
 
 export default EN;

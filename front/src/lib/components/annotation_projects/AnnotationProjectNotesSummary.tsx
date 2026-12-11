@@ -2,7 +2,6 @@ import { type ComponentProps, type FC } from "react";
 
 import { CheckIcon, IssuesIcon } from "@/lib/components/icons";
 import Card from "@/lib/components/ui/Card";
-import Empty from "@/lib/components/ui/Empty";
 import { H4 } from "@/lib/components/ui/Headings";
 import Loading from "@/lib/components/ui/Loading";
 
@@ -15,17 +14,25 @@ export default function ProjectNotesSummary({
 }: {
   isLoading?: boolean;
 } & ComponentProps<typeof IssuesSummary>) {
+  const n =
+    (props.clipNotes?.length ?? 0) + (props.soundEventNotes?.length ?? 0);
   return (
     <Card>
       <H4 className="inline-flex gap-2 items-center">
         <IssuesIcon className="inline-block w-5 h-5" />
-        {t("Masalah proyek")}
+        {t("Masalah dari anotator")}
+        {n > 0 && (
+          <span className="py-0.5 px-2 text-xs font-semibold rounded-full bg-rose-100 text-rose-700 tabular-nums dark:bg-rose-400/15 dark:text-rose-200">
+            {n}
+          </span>
+        )}
       </H4>
       {isLoading ? <Loading /> : <IssuesSummary {...props} />}
     </Card>
   );
 }
 
+// RIMBA: one list, newest first, clip and box notes together.
 function IssuesSummary({
   clipNotes = _emptyClipNotes,
   soundEventNotes = _emptySoundEventNotes,
@@ -42,45 +49,41 @@ function IssuesSummary({
   if (soundEventNotes.length === 0 && clipNotes.length === 0) {
     return <NoIssues />;
   }
-
+  const items = [
+    ...clipNotes.map((c) => ({ at: c.note.created_on, clip: c, box: null })),
+    ...soundEventNotes.map((b) => ({
+      at: b.note.created_on,
+      clip: null,
+      box: b,
+    })),
+  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   return (
-    <div className="flex flex-col gap-4">
-      {clipNotes.length === 0 ? null : (
-        <div className="flex flex-col gap-2">
-          <span className="font-thin">{t("Masalah klip terbaru")}</span>
-          <ul className="flex flex-col gap-2 p-2 pl-4 rounded-md border divide-y divide-dashed divide-stone-300 dark:border-stone-800 dark:divide-stone-800">
-            {clipNotes.map((issue) => (
-              <ClipAnnotationNote
-                key={issue.note.uuid}
-                clipAnnotationNote={issue}
-              />
-            ))}
-          </ul>
-        </div>
+    <ul className="flex flex-col divide-y divide-stone-100 dark:divide-stone-800">
+      {items.map((i) =>
+        i.clip ? (
+          <ClipAnnotationNote
+            key={i.clip.note.uuid}
+            clipAnnotationNote={i.clip}
+          />
+        ) : (
+          <SoundEventAnnotationNote
+            key={i.box!.note.uuid}
+            soundEventAnnotationNote={i.box!}
+          />
+        ),
       )}
-      {soundEventNotes.length === 0 ? null : (
-        <div className="flex flex-col gap-2">
-          <span className="font-thin">{t("Masalah kotak terbaru")}</span>
-          <ul className="flex flex-col gap-2 p-2 pl-4 rounded-md border divide-y divide-dashed divide-stone-300 dark:border-stone-800 dark:divide-stone-800">
-            {soundEventNotes.map((issue) => (
-              <SoundEventAnnotationNote
-                key={issue.note.uuid}
-                soundEventAnnotationNote={issue}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+    </ul>
   );
 }
 
 function NoIssues() {
   return (
-    <Empty>
-      <CheckIcon className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
-      {t("Tidak ada masalah tercatat.")}
-    </Empty>
+    <div className="flex gap-3 items-center p-3 text-sm rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-200">
+      <CheckIcon className="w-5 h-5 shrink-0" />
+      {t(
+        "Tidak ada masalah terbuka. Catatan bertanda masalah dari anotator akan muncul di sini.",
+      )}
+    </div>
   );
 }
 

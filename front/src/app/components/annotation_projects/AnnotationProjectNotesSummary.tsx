@@ -9,6 +9,7 @@ import AnnotationProjectNotesSummaryBase from "@/lib/components/annotation_proje
 
 import usePagedQuery from "@/lib/hooks/utils/usePagedQuery";
 
+import { t } from "@/lib/i18n";
 import type * as types from "@/lib/types";
 
 export default function AnnotationProjectNotesSummary({
@@ -71,10 +72,10 @@ function SoundEventAnnotationNote({
 
   return (
     <Note
-      noteType="Sound Event Note"
+      noteType={t("Catatan kotak")}
       note={soundEventAnnotationNote.note}
       canDelete={false}
-      canResolve={false}
+      canResolve
       onClickNote={handleClick}
     />
   );
@@ -99,10 +100,10 @@ function ClipAnnotationNote({
 
   return (
     <Note
-      noteType="Clip Note"
+      noteType={t("Catatan klip")}
       note={clipAnnotationNote.note}
       canDelete={false}
-      canResolve={false}
+      canResolve
       onClickNote={handleClick}
     />
   );

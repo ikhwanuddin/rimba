@@ -1,4 +1,5 @@
 import { AxiosInstance } from "axios";
+import { z } from "zod";
 
 import * as schemas from "@/lib/schemas";
 import type * as types from "@/lib/types";
@@ -7,6 +8,36 @@ const DEFAULT_ENDPOINTS = {
   me: "/api/v1/users/me",
   update: "/api/v1/users/me",
   first: "/api/v1/users/first/",
+  accounts: "/api/v1/users/accounts/",
+  user: "/api/v1/users/",
+  register: "/api/v1/auth/register",
+};
+
+// RIMBA: the admin's account list (Kelola -> Akun).
+export const AccountSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  name: z.string().nullable(),
+  email: z.string().nullable(),
+  active: z.boolean(),
+  admin: z.boolean(),
+  created: z.string().nullable(),
+  last_login: z.string().nullable(),
+  last_seen: z.string().nullable(),
+});
+export type Account = z.infer<typeof AccountSchema>;
+
+export type AccountCreate = {
+  username: string;
+  name: string;
+  email: string;
+  password: string;
+};
+
+export type AccountUpdate = {
+  name?: string;
+  password?: string;
+  is_active?: boolean;
 };
 
 export function registerUserAPI(
@@ -30,7 +61,25 @@ export function registerUserAPI(
     return schemas.UserSchema.parse(response.data);
   }
 
+  async function listAccounts(): Promise<Account[]> {
+    const response = await instance.get(endpoints.accounts);
+    return z.array(AccountSchema).parse(response.data);
+  }
+
+  async function createAccount(data: AccountCreate) {
+    const response = await instance.post(endpoints.register, data);
+    return response.data;
+  }
+
+  async function updateAccount(id: string, data: AccountUpdate) {
+    const response = await instance.patch(`${endpoints.user}${id}`, data);
+    return response.data;
+  }
+
   return {
+    accounts: listAccounts,
+    createAccount,
+    updateAccount,
     me: getActiveUser,
     update: updateActiveUser,
     first: createFirstUser,

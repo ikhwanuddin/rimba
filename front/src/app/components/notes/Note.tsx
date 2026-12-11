@@ -4,6 +4,8 @@ import useNote from "@/app/hooks/api/useNote";
 
 import NoteBase, { NoteProps } from "@/lib/components/notes/Note";
 
+import { t } from "@/lib/i18n";
+
 export default function Note(props: NoteProps) {
   const { note, onDeleteNote, onResolveNote, ...rest } = props;
   const {
@@ -24,7 +26,7 @@ export default function Note(props: NoteProps) {
         update.mutate(
           { is_issue: false },
           {
-            onSuccess: () => toast.success("Issue resolved"),
+            onSuccess: () => toast.success(t("Masalah ditandai selesai.")),
           },
         )
       }

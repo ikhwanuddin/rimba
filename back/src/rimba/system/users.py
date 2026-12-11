@@ -95,6 +95,27 @@ class UserManager(
             user, {"last_login_on": now, "last_seen_on": now}
         )
 
+    async def create(self, user_create, safe=False, request=None):
+        """RIMBA: a taken username is refused like a taken email (400).
+
+        Without this the unique constraint raises and the admin's
+        "Buat akun" form only sees a server error.
+        """
+        if await self.user_db.get_by_username(user_create.username):
+            raise exceptions.UserAlreadyExists()
+        return await super().create(user_create, safe=safe, request=request)
+
+    async def validate_password(self, password, user) -> None:
+        """RIMBA: at least 8 characters, and not the username itself."""
+        if len(password) < 8:
+            raise exceptions.InvalidPasswordException(
+                reason="Kata sandi minimal 8 karakter."
+            )
+        if password.lower() == (getattr(user, "username", "") or "").lower():
+            raise exceptions.InvalidPasswordException(
+                reason="Kata sandi tidak boleh sama dengan nama pengguna."
+            )
+
     async def get_by_username(self, username: str) -> models.User:
         """Get a user by username.
 

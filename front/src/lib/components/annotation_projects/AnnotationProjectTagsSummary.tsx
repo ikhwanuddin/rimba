@@ -1,27 +1,42 @@
-import { type ComponentProps, useMemo, useState } from "react";
+/* RIMBA: the Overview's label card. Instead of a long table of coloured
+ * chips it shows, per kind of label, how the answers are spread: the
+ * Ya / Tidak / Tidak yakin split as one bar, and the top species, true
+ * species and reasons as short bars. Managing labels lives on the Label page. */
+import classNames from "classnames";
+import { useMemo } from "react";
 
-import {
-  AddIcon,
-  AscendingIcon,
-  DescendingIcon,
-  TagsIcon,
-} from "@/lib/components/icons";
-import Search from "@/lib/components/inputs/Search";
-import TagComponent from "@/lib/components/tags/Tag";
+import { TagsIcon } from "@/lib/components/icons";
 import Button from "@/lib/components/ui/Button";
 import Card from "@/lib/components/ui/Card";
 import Empty from "@/lib/components/ui/Empty";
 import { H4 } from "@/lib/components/ui/Headings";
-import Help from "@/lib/components/ui/Help";
 import Loading from "@/lib/components/ui/Loading";
 
-import useListWithSearch from "@/lib/hooks/lists/useListWithSearch";
-
-import { t } from "@/lib/i18n";
+import { num, t, tagKey, tagValue } from "@/lib/i18n";
 import type * as types from "@/lib/types";
-import { Color, getTagColor, getTagKey } from "@/lib/utils/tags";
+import { type Color, getTagKey } from "@/lib/utils/tags";
 
 const _emptyList: types.TagCount[] = [];
+
+type TagRow = {
+  tag: types.Tag;
+  clipCount: number;
+  soundEventCount: number;
+};
+
+const ORDER = ["jawaban", "species", "spesies_benar", "alasan"];
+const TOP = 5;
+
+const ANSWER_TONE: Record<string, string> = {
+  ya: "bg-emerald-500",
+  tidak: "bg-rose-500",
+  "tidak yakin": "bg-amber-400",
+};
+const BAR_TONE: Record<string, string> = {
+  species: "bg-emerald-500",
+  spesies_benar: "bg-violet-500",
+  alasan: "bg-amber-400",
+};
 
 export default function ProjectTagsSummary({
   annotationProject,
@@ -29,166 +44,193 @@ export default function ProjectTagsSummary({
   clipTags = _emptyList,
   soundEventTags = _emptyList,
   onAddTags,
-  ...props
 }: {
   annotationProject: types.AnnotationProject;
   isLoading?: boolean;
   clipTags?: types.TagCount[];
   soundEventTags?: types.TagCount[];
   onAddTags?: () => void;
-} & Omit<ComponentProps<typeof TagCounts>, "counts">) {
+  /** Kept for callers; the rows are not clickable any more. */
+  onClickTag?: (tag: types.Tag) => void;
+  /** Kept for callers; colours now follow the kind of label. */
+  tagColorFn?: (tag: types.Tag) => Color;
+}) {
   const projectTags = useMemo(
     () => annotationProject.tags || [],
     [annotationProject.tags],
   );
-
-  const counts = useMemo(
+  const rows = useMemo(
     () => getTagCount({ projectTags, clipTags, soundEventTags }),
     [clipTags, soundEventTags, projectTags],
   );
+  const groups = useMemo(() => {
+    const keys = Array.from(new Set(rows.map((r) => r.tag.key))).sort(
+      (a, b) =>
+        (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99) ||
+        a.localeCompare(b),
+    );
+    return keys.map((key) => ({
+      key,
+      rows: rows
+        .filter((r) => r.tag.key === key)
+        .map((r) => ({ ...r, n: r.clipCount + r.soundEventCount }))
+        .sort((a, b) => b.n - a.n || a.tag.value.localeCompare(b.tag.value)),
+    }));
+  }, [rows]);
 
   return (
     <Card>
-      <div className="flex flex-row gap-2 justify-between items-center">
-        <H4 className="inline-flex gap-2 items-center">
-          <TagsIcon className="inline-block w-5 h-5" />
-          {t("Label proyek")}
-          <span className="py-0.5 px-2 text-xs font-medium rounded-full bg-stone-100 text-stone-600 dark:bg-stone-700 dark:text-stone-300">
-            {projectTags.length}
+      <div className="flex flex-row items-center justify-between gap-2">
+        <H4 className="inline-flex items-center gap-2">
+          <TagsIcon className="inline-block h-5 w-5" />
+          {t("Label")}
+          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-600 dark:bg-stone-700 dark:text-stone-300">
+            {num(projectTags.length)}
           </span>
-          <Help>
-            {t(
-              'Label yang dipakai di proyek ini. "Klip" = jumlah klip berlabel itu, "Kotak" = jumlah kotak berlabel itu.',
-            )}
-          </Help>
         </H4>
         <Button
-          mode="outline"
+          mode="text"
           variant="primary"
-          padding="px-3 py-1.5"
+          padding="px-2 py-1"
           onClick={onAddTags}
         >
-          <AddIcon className="inline-block mr-1 w-4 h-4" /> {t(" Tambah label")}
+          {t("Kelola label →")}
         </Button>
       </div>
       {isLoading ? (
         <Loading />
-      ) : projectTags.length === 0 ? (
-        <NoTags />
+      ) : rows.length === 0 ? (
+        <Empty>{t("Belum ada label di proyek ini.")}</Empty>
       ) : (
-        <TagCounts counts={counts} {...props} />
+        <div className="flex flex-col gap-5">
+          {groups.map((g) =>
+            g.key === "jawaban" ? (
+              <AnswerSplit key={g.key} rows={g.rows} />
+            ) : (
+              <Bars key={g.key} kind={g.key} rows={g.rows} onMore={onAddTags} />
+            ),
+          )}
+        </div>
       )}
     </Card>
   );
 }
 
-function NoTags() {
-  return <Empty>{t("Belum ada label di proyek ini.")}</Empty>;
+function GroupTitle({ kind, total }: { kind: string; total?: number }) {
+  return (
+    <div className="flex items-baseline justify-between text-xs font-medium uppercase tracking-wide text-stone-500 dark:text-stone-400">
+      <span>{tagKey(kind)}</span>
+      {total != null && (
+        <span className="normal-case tracking-normal">
+          {t("{n} jawaban", { n: num(total) })}
+        </span>
+      )}
+    </div>
+  );
 }
 
-function TagCounts({
-  counts,
-  sortBy: initialSortBy = "clip",
-  showMax: initialShowMax = 10,
-  onClickTag,
-  tagColorFn = getTagColor,
+function AnswerSplit({ rows }: { rows: (TagRow & { n: number })[] }) {
+  const total = rows.reduce((s, r) => s + r.n, 0);
+  return (
+    <div className="flex flex-col gap-2">
+      <GroupTitle kind="jawaban" total={total} />
+      {total === 0 ? (
+        <p className="text-sm text-stone-500 dark:text-stone-400">
+          {t("Belum ada jawaban.")}
+        </p>
+      ) : (
+        <>
+          <div className="flex h-3 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
+            {rows.map((r) =>
+              r.n === 0 ? null : (
+                <div
+                  key={r.tag.value}
+                  className={ANSWER_TONE[r.tag.value] ?? "bg-stone-400"}
+                  style={{ width: `${(100 * r.n) / total}%` }}
+                  title={`${tagValue(r.tag.value)}: ${r.n}`}
+                />
+              ),
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {rows.map((r) => (
+              <span
+                key={r.tag.value}
+                className="inline-flex items-center gap-1.5"
+              >
+                <span
+                  className={classNames(
+                    "h-2.5 w-2.5 rounded-full",
+                    ANSWER_TONE[r.tag.value] ?? "bg-stone-400",
+                  )}
+                />
+                <span className="text-stone-700 dark:text-stone-300">
+                  {tagValue(r.tag.value)}
+                </span>
+                <span className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                  {num(r.n)}
+                </span>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Bars({
+  kind,
+  rows,
+  onMore,
 }: {
-  counts: { tag: types.Tag; clipCount: number; soundEventCount: number }[];
-  sortBy?: "clip" | "soundEvent" | "-clip" | "-soundEvent" | "tag" | "-tag";
-  showMax?: number;
-  onClickTag?: (tag: types.Tag) => void;
-  tagColorFn?: (tag: types.Tag) => Color;
+  kind: string;
+  rows: (TagRow & { n: number })[];
+  onMore?: () => void;
 }) {
-  const [sortBy, setSortBy] = useState(initialSortBy);
-
-  const sortFn: (a: TagRow, b: TagRow) => number = useMemo(() => {
-    switch (sortBy) {
-      case "clip":
-        return (a, b) => (a.clipCount < b.clipCount ? 1 : -1);
-      case "soundEvent":
-        return (a, b) => (a.soundEventCount < b.soundEventCount ? 1 : -1);
-      case "-clip":
-        return (a, b) => (a.clipCount > b.clipCount ? 1 : -1);
-      case "-soundEvent":
-        return (a, b) => (a.soundEventCount > b.soundEventCount ? 1 : -1);
-      case "tag":
-        return (a, b) => (a.tag.value < b.tag.value ? 1 : -1);
-      case "-tag":
-        return (a, b) => (a.tag.value > b.tag.value ? 1 : -1);
-      default:
-        return (a, b) => (a.tag.value > b.tag.value ? 1 : -1);
-    }
-  }, [sortBy]);
-
-  const sortedCount = useMemo(() => counts.sort(sortFn), [counts, sortFn]);
-  const { items, setSearch, setLimit, limit } = useListWithSearch<{
-    tag: types.Tag;
-    clipCount: number;
-    soundEventCount: number;
-  }>({
-    options: sortedCount,
-    fields: ["tag.key", "tag.value"],
-    limit: initialShowMax,
-    shouldSort: false,
-    threshold: 0.3,
-  });
-
-  if (counts.length === 0) {
-    return <NoAnnotationTags />;
-  }
-
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  const shown = rows.slice(0, TOP);
+  const rest = rows.length - shown.length;
   return (
-    <div className="flex flex-col gap-3 w-full">
-      {counts.length > 8 && (
-        <Search
-          placeholder={t("Cari label")}
-          onChange={(value) => setSearch(value as string)}
-        />
-      )}
-      <TagTable
-        items={items}
-        sortBy={sortBy}
-        onClickTag={onClickTag}
-        tagColorFn={tagColorFn}
-        onSortByTag={() =>
-          setSortBy((sortBy) => (sortBy === "tag" ? "-tag" : "tag"))
-        }
-        onSortByClip={() =>
-          setSortBy((sortBy) => (sortBy === "clip" ? "-clip" : "clip"))
-        }
-        onSortBySoundEvent={() =>
-          setSortBy((sortBy) =>
-            sortBy === "soundEvent" ? "-soundEvent" : "soundEvent",
-          )
-        }
-      />
-      {counts.length > limit && (
-        <Button
-          mode="text"
-          variant="primary"
-          padding="py-1"
-          onClick={() => setLimit(counts.length)}
+    <div className="flex flex-col gap-1.5">
+      <GroupTitle kind={kind} />
+      <ul className="flex flex-col gap-1.5">
+        {shown.map((r) => (
+          <li key={getTagKey(r.tag)}>
+            <div className="flex flex-col gap-1 py-0.5 text-sm">
+              <div className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-stone-800 dark:text-stone-200">
+                  {tagValue(r.tag.value)}
+                </span>
+                <span className="shrink-0 tabular-nums text-stone-600 dark:text-stone-400">
+                  {r.n === 0 ? "–" : num(r.n)}
+                </span>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
+                <div
+                  className={classNames(
+                    "h-full rounded-full",
+                    BAR_TONE[kind] ?? "bg-stone-400",
+                  )}
+                  style={{ width: `${(100 * r.n) / max}%` }}
+                />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {rest > 0 && (
+        <button
+          type="button"
+          onClick={onMore}
+          className="self-start px-2 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
         >
-          {t("Tampilkan semua ({n})", { n: counts.length })}
-        </Button>
+          {t("+{n} lainnya", { n: num(rest) })}
+        </button>
       )}
     </div>
   );
 }
-
-function NoAnnotationTags() {
-  return (
-    <div className="text-stone-500 dark:text-stone-400">
-      {t("Belum ada label pada anotasi di proyek ini.")}
-    </div>
-  );
-}
-
-type TagRow = {
-  tag: types.Tag;
-  clipCount: number;
-  soundEventCount: number;
-};
 
 function getTagCount({
   projectTags,
@@ -200,129 +242,17 @@ function getTagCount({
   soundEventTags: types.TagCount[];
 }): TagRow[] {
   const mapping: Map<string, TagRow> = new Map();
-
-  for (const projectTag of projectTags) {
-    const key = getTagKey(projectTag);
-
-    if (!mapping.has(key)) {
-      mapping.set(key, {
-        tag: projectTag,
-        clipCount: 0,
-        soundEventCount: 0,
-      });
-    }
-  }
-
-  for (const clipTag of clipTags) {
-    const key = getTagKey(clipTag.tag);
-
+  const row = (tag: types.Tag) => {
+    const key = getTagKey(tag);
     let prev = mapping.get(key);
-
     if (prev === undefined) {
-      prev = {
-        tag: clipTag.tag,
-        clipCount: 0,
-        soundEventCount: 0,
-      };
-
+      prev = { tag, clipCount: 0, soundEventCount: 0 };
       mapping.set(key, prev);
     }
-
-    prev.clipCount += clipTag.count;
-  }
-
-  for (const soundEventTag of soundEventTags) {
-    const key = getTagKey(soundEventTag.tag);
-
-    let prev = mapping.get(key);
-
-    if (prev === undefined) {
-      prev = {
-        tag: soundEventTag.tag,
-        clipCount: 0,
-        soundEventCount: 0,
-      };
-
-      mapping.set(key, prev);
-    }
-
-    prev.soundEventCount += soundEventTag.count;
-  }
-
+    return prev;
+  };
+  for (const tag of projectTags) row(tag);
+  for (const c of clipTags) row(c.tag).clipCount += c.count;
+  for (const c of soundEventTags) row(c.tag).soundEventCount += c.count;
   return Array.from(mapping.values());
-}
-
-function TagTable({
-  items,
-  sortBy,
-  onSortByTag,
-  onSortBySoundEvent,
-  onSortByClip,
-  onClickTag,
-  tagColorFn = getTagColor,
-}: {
-  items: TagRow[];
-  sortBy: "clip" | "soundEvent" | "-clip" | "-soundEvent" | "tag" | "-tag";
-  onSortByTag?: () => void;
-  onSortByClip?: () => void;
-  onSortBySoundEvent?: () => void;
-  onClickTag?: (tag: types.Tag) => void;
-  tagColorFn?: (tag: types.Tag) => Color;
-}) {
-  // RIMBA: a grid table; long label names wrap instead of pushing the counts out.
-  const sortIcon = (key: string) =>
-    sortBy === key ? (
-      <DescendingIcon className="inline-block w-4 h-4" />
-    ) : sortBy === "-" + key ? (
-      <AscendingIcon className="inline-block w-4 h-4" />
-    ) : null;
-  const head =
-    "inline-flex gap-1 items-center text-xs font-medium uppercase tracking-wide text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 dark:text-stone-400";
-  return (
-    <div className="flex flex-col w-full text-sm">
-      <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] gap-2 pb-2 border-b border-stone-200 dark:border-stone-700">
-        <button type="button" className={head} onClick={onSortByTag}>
-          {t("Label")}
-          {sortIcon("tag")}
-        </button>
-        <button
-          type="button"
-          className={head + " justify-end"}
-          onClick={onSortByClip}
-        >
-          {sortIcon("clip")}
-          {t("Klip")}
-        </button>
-        <button
-          type="button"
-          className={head + " justify-end"}
-          onClick={onSortBySoundEvent}
-        >
-          {sortIcon("soundEvent")}
-          {t("Kotak")}
-        </button>
-      </div>
-      {items.map(({ tag, clipCount, soundEventCount }) => (
-        <div
-          key={getTagKey(tag)}
-          className="grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] gap-2 items-center py-2 border-b border-stone-100 last:border-b-0 dark:border-stone-700/50"
-        >
-          <div className="min-w-0">
-            <TagComponent
-              tag={tag}
-              wrapText
-              onClick={() => onClickTag?.(tag)}
-              {...tagColorFn(tag)}
-            />
-          </div>
-          <span className="text-right tabular-nums text-stone-700 dark:text-stone-300">
-            {clipCount}
-          </span>
-          <span className="text-right tabular-nums text-stone-700 dark:text-stone-300">
-            {soundEventCount}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
 }
