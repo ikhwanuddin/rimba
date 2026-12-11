@@ -348,14 +348,12 @@ export default function AnnotatorView({
             label={t("Jawabanku")}
             badge={c?.done_by_me ?? 0}
           />
-          {annotationProject.annotation_instructions ? (
-            <ToggleButton
-              pressed={showHelp}
-              onClick={() => setShowHelp((s) => !s)}
-              icon={QuestionMarkCircleIcon}
-              label={t("Petunjuk")}
-            />
-          ) : null}
+          <ToggleButton
+            pressed={showHelp}
+            onClick={() => setShowHelp((s) => !s)}
+            icon={QuestionMarkCircleIcon}
+            label={t("Petunjuk")}
+          />
         </div>
       </div>
       {showHelp && (
@@ -376,6 +374,10 @@ export default function AnnotatorView({
                 <p key={i}>{line}</p>
               ),
             )}
+          {annotationProject.annotation_instructions ? (
+            <div className="h-2" />
+          ) : null}
+          <NotesHelp />
         </div>
       )}
       {showMine && (
@@ -1081,5 +1083,44 @@ function MyAnswers({
         </div>
       )}
     </div>
+  );
+}
+
+/* RIMBA: how clip notes work, shown under every project's own instructions so
+ * annotators know when to save a note and when to flag an issue (the admin sees
+ * issues in the project's issue list and in the Report). */
+function NotesHelp() {
+  return (
+    <>
+      <p className="font-bold text-emerald-800 dark:text-emerald-300">
+        {t("CATATAN DAN MASALAH")}
+      </p>
+      <p>
+        {t(
+          "• Kolom catatan ada di bawah klip. Tidak wajib; jawaban Ya / Tidak / Tidak yakin tetap yang utama.",
+        )}
+      </p>
+      <p>
+        {"• "}
+        <span className="font-semibold">{t("Simpan catatan")}</span>
+        {t(
+          ': keterangan tambahan tentang suara di klip. Contoh: "ada serangga keras di detik 2", "burungnya bunyi dua kali".',
+        )}
+      </p>
+      <p>
+        {"• "}
+        <span className="font-semibold text-red-700 dark:text-red-400">
+          {t("Tandai masalah")}
+        </span>
+        {t(
+          ': ada yang salah dengan klipnya sendiri, misalnya audio tidak bisa diputar, kotak tidak pas dengan suaranya, atau nama spesies yang ditanyakan keliru. Catatan ini diberi label merah "masalah" dan langsung masuk daftar masalah yang dicek admin.',
+        )}
+      </p>
+      <p>
+        {t(
+          "• Ragu memilih? Simpan catatan saja. Masalah itu untuk hal yang perlu diperbaiki, bukan untuk ragu soal spesiesnya (pakai Tidak yakin).",
+        )}
+      </p>
+    </>
   );
 }

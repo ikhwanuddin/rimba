@@ -362,11 +362,22 @@ function TaskLink({ project, task }: { project: string; task: string }) {
 }
 
 function Notes({ r, project }: { r: Report; project: string }) {
+  // RIMBA: notes flagged as an issue come first and carry a red label, so the
+  // admin sees what needs fixing before the plain notes.
+  const issues = r.notes.filter((n) => n.is_issue).length;
+  const notes = [...r.notes].sort(
+    (a, b) => Number(b.is_issue) - Number(a.is_issue),
+  );
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-stone-700 dark:text-stone-300">
+        <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-700 dark:text-stone-300">
           {t("Catatan anotator ({n})", { n: r.notes.length })}
+          {issues > 0 && (
+            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">
+              {t("{n} masalah", { n: issues })}
+            </span>
+          )}
         </h3>
         {r.notes.length === 0 ? (
           <p className="text-sm text-stone-500 dark:text-stone-400">
@@ -374,11 +385,20 @@ function Notes({ r, project }: { r: Report; project: string }) {
           </p>
         ) : (
           <ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
-            {r.notes.map((n, i) => (
+            {notes.map((n, i) => (
               <li
                 key={i}
-                className="rounded-lg border border-stone-200 p-2 text-sm dark:border-stone-700"
+                className={
+                  n.is_issue
+                    ? "rounded-lg border border-red-200 bg-red-50/60 p-2 text-sm dark:border-red-900 dark:bg-red-950/30"
+                    : "rounded-lg border border-stone-200 p-2 text-sm dark:border-stone-700"
+                }
               >
+                {n.is_issue && (
+                  <span className="mb-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                    {t("masalah")}
+                  </span>
+                )}
                 <p className="whitespace-pre-wrap text-stone-900 dark:text-stone-100">
                   {n.message}
                 </p>

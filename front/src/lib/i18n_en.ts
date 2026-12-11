@@ -553,6 +553,16 @@ const EN: Record<string, string> = {
   Keterangan: "Details",
   "Komposisi jawabanmu": "Your answer mix",
   "Lihat dan perbaiki jawabanku →": "See and correct my answers →",
+  "{n} masalah": "{n} issue(s)",
+  "CATATAN DAN MASALAH": "NOTES AND ISSUES",
+  "• Kolom catatan ada di bawah klip. Tidak wajib; jawaban Ya / Tidak / Tidak yakin tetap yang utama.":
+    "• The notes box is below the clip. It is optional; your Yes / No / Not sure answer is what counts.",
+  ': keterangan tambahan tentang suara di klip. Contoh: "ada serangga keras di detik 2", "burungnya bunyi dua kali".':
+    ': extra information about the sounds in the clip. For example: "loud insect at second 2", "the bird calls twice".',
+  ': ada yang salah dengan klipnya sendiri, misalnya audio tidak bisa diputar, kotak tidak pas dengan suaranya, atau nama spesies yang ditanyakan keliru. Catatan ini diberi label merah "masalah" dan langsung masuk daftar masalah yang dicek admin.':
+    ': something is wrong with the clip itself, for example the audio does not play, the box does not fit the sound, or the species asked about is named wrongly. The note gets a red "issue" label and goes straight to the issue list the admin checks.',
+  "• Ragu memilih? Simpan catatan saja. Masalah itu untuk hal yang perlu diperbaiki, bukan untuk ragu soal spesiesnya (pakai Tidak yakin).":
+    "• Not sure which to pick? Just save a note. Issues are for things that need fixing, not for doubt about the species (use Not sure for that).",
 };
 
 export default EN;
