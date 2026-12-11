@@ -70,7 +70,8 @@ export function registerUserAPI(
   }
 
   async function createAccount(data: AccountCreate) {
-    const response = await instance.post(endpoints.register, data);
+    // not /auth/register: the public tunnel answers 404 there
+    const response = await instance.post(endpoints.accounts, data);
     return response.data;
   }
 

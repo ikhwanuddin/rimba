@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from rimba import api
 
 URL = "/api/v1/auth/register"
+# what Kelola -> Akun uses: the public tunnel answers 404 for /auth/register
+ACCOUNTS = "/api/v1/users/accounts/"
 
 
 def _new(username):
@@ -93,18 +95,29 @@ async def test_admin_accounts(
         "email": "wcs4@rimba.com",
         "password": "panjang-sekali",
     }
-    assert client.post(URL, json=new, cookies=admin).status_code == 201
+    # annotators and anonymous visitors cannot create accounts here either
+    assert client.post(ACCOUNTS, json=new).status_code == 401
+    assert client.post(ACCOUNTS, json=new, cookies=cookies).status_code == 403
+    r = client.post(ACCOUNTS, json=new, cookies=admin)
+    assert r.status_code == 201, r.text
+    assert r.json()["is_superuser"] is False
+    # an admin flag in the body is ignored
+    r = client.post(
+        ACCOUNTS, json={**_new("wcs6"), "is_superuser": True}, cookies=admin
+    )
+    assert r.status_code == 201 and r.json()["is_superuser"] is False
     # same username again (other email) is a clean 400, not a server error
     r = client.post(
-        URL, json={**new, "email": "lain@rimba.com"}, cookies=admin
+        ACCOUNTS, json={**new, "email": "lain@rimba.com"}, cookies=admin
     )
     assert r.status_code == 400
     assert r.json()["detail"] == "REGISTER_USER_ALREADY_EXISTS"
     r = client.post(
-        URL, json={**_new("wcs5"), "password": "pendek"}, cookies=admin
+        ACCOUNTS, json={**_new("wcs5"), "password": "pendek"}, cookies=admin
     )
     assert r.status_code == 400
     assert r.json()["detail"]["code"] == "REGISTER_INVALID_PASSWORD"
+    assert r.json()["detail"]["reason"] == "Kata sandi minimal 8 karakter."
 
     # admin resets the password and switches the account off
     uid = {

@@ -151,7 +151,7 @@ async def test_register_test_account(
 ):
     admin = await _login(client, session, "admin", is_superuser=True)
     r = client.post(
-        "/api/v1/auth/register",
+        "/api/v1/users/accounts/",
         json={
             "username": "wcs4",
             "email": "wcs4@rimba.com",

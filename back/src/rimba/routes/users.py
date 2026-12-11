@@ -4,6 +4,8 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi_users import exceptions
+from fastapi_users.router.common import ErrorCode
 from soundevent.data import AnnotationState
 from sqlalchemy import select
 
@@ -29,8 +31,9 @@ def get_users_router(settings: RimbaSettings) -> APIRouter:
 
     # RIMBA: the admin's account list (Kelola -> Akun). Declared before the
     # fastapi-users routes so "/accounts/" is not read as a user id. Accounts
-    # are created with POST /auth/register and changed with PATCH /users/{id}
-    # (both admin only); there is no delete, an account is switched off.
+    # are created with POST /users/accounts/ and changed with PATCH
+    # /users/{id} (both admin only); there is no delete, an account is
+    # switched off.
     @users_router.get("/accounts/")
     async def list_accounts(
         session: Session,
@@ -62,6 +65,34 @@ def get_users_router(settings: RimbaSettings) -> APIRouter:
             )
             for u in users
         ]
+
+    @users_router.post("/accounts/", response_model=User, status_code=201)
+    async def create_account(
+        data: UserCreate,
+        user_manager: Annotated[UserManager, Depends(get_user_manager)],
+        _: Annotated[models.User, Depends(admin)],
+    ):
+        """Create an annotator (or test) account.
+
+        Same as POST /auth/register, under another path: the public
+        Cloudflare tunnel answers 404 for /auth/register (a guard from before
+        registration needed an admin), so Kelola -> Akun uses this one. The
+        error details match the register route, so the form reads them alike.
+        """
+        try:
+            return await user_manager.create(data, safe=True)
+        except exceptions.UserAlreadyExists:
+            raise HTTPException(
+                400, ErrorCode.REGISTER_USER_ALREADY_EXISTS
+            ) from None
+        except exceptions.InvalidPasswordException as e:
+            raise HTTPException(
+                400,
+                {
+                    "code": ErrorCode.REGISTER_INVALID_PASSWORD,
+                    "reason": e.reason,
+                },
+            ) from None
 
     @users_router.patch("/accounts/{user_id}/test/")
     async def set_test(
