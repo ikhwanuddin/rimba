@@ -89,6 +89,12 @@ class User(Base):
     )
     """RIMBA: last signed-in request (UTC), refreshed at most every few minutes."""
 
+    is_test: orm.Mapped[bool] = orm.mapped_column(default=False)
+    """RIMBA: a test account (the admin trying the annotator pages). Its clips,
+    answers and notes are hidden from the other annotators and left out of the
+    Report and the team suggestions; a clip it answered goes back to the queue
+    and its answer is removed when a real annotator takes that clip."""
+
     # Back references
 
     if TYPE_CHECKING:

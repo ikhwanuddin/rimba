@@ -21,11 +21,19 @@ import {
   ChevronDownIcon,
   ClipboardDocumentListIcon,
   QuestionMarkCircleIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import classNames from "classnames";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import toast from "react-hot-toast";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -36,6 +44,7 @@ import useSpectrogramSettings from "@/app/hooks/settings/useSpectrogramSettings"
 import useViewSettings from "@/app/hooks/settings/useViewSettings";
 
 import api from "@/app/api";
+import UserContext from "@/app/contexts/user";
 
 import SpeciesName from "@/lib/components/SpeciesName";
 
@@ -207,6 +216,8 @@ export default function AnnotatorView({
       new URLSearchParams(window.location.search).get("mine") === "1",
   );
   const queryClient = useQueryClient();
+  const user = useContext(UserContext);
+  const intro = useFeatureIntro();
   // box (band and time span) of the last filtered "Dengar pilihan" playback,
   // per clip (task uuid)
   const [listened, setListened] = useState<{
@@ -366,8 +377,35 @@ export default function AnnotatorView({
             icon={QuestionMarkCircleIcon}
             label={t("Petunjuk")}
           />
+          <button
+            type="button"
+            onClick={() => intro.replay()}
+            title={t("Buka lagi latihan fitur terbaru")}
+            className="relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-3 text-sm font-medium text-amber-900 shadow-sm transition-colors hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 dark:border-amber-700/60 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50"
+          >
+            <SparklesIcon className="h-4 w-4" aria-hidden="true" />
+            {t("Fitur baru")}
+            {intro.fresh && (
+              <span
+                className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-stone-800"
+                aria-label={t("belum dicoba")}
+              />
+            )}
+          </button>
         </div>
       </div>
+      {user?.is_test && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-sky-300 bg-sky-50 px-4 py-2.5 text-sm text-sky-900 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-200">
+          <span className="rounded-full bg-sky-600 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
+            {t("Akun uji")}
+          </span>
+          <span>
+            {t(
+              "Jawaban, catatan, dan klip yang kamu pegang tidak terlihat anotator lain dan tidak masuk Laporan. Klip diambil dari ujung antrean; kalau anotator lain kemudian mendapat klip itu, jawabanmu di klip itu dihapus.",
+            )}
+          </span>
+        </div>
+      )}
       {showHelp && (
         <div className="flex flex-col gap-1 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
           {localized(annotationProject.annotation_instructions ?? "")

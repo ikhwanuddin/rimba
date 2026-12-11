@@ -21,6 +21,8 @@ export const AccountSchema = z.object({
   email: z.string().nullable(),
   active: z.boolean(),
   admin: z.boolean(),
+  // a test account (the admin trying the annotator pages), hidden from WCS
+  test: z.boolean().default(false),
   created: z.string().nullable(),
   last_login: z.string().nullable(),
   last_seen: z.string().nullable(),
@@ -32,6 +34,7 @@ export type AccountCreate = {
   name: string;
   email: string;
   password: string;
+  is_test?: boolean;
 };
 
 export type AccountUpdate = {
@@ -76,8 +79,19 @@ export function registerUserAPI(
     return response.data;
   }
 
+  // only for an account without answers (409 otherwise)
+  async function setTestAccount(id: string, value: boolean) {
+    const response = await instance.patch(
+      `${endpoints.accounts}${id}/test/`,
+      null,
+      { params: { value } },
+    );
+    return response.data;
+  }
+
   return {
     accounts: listAccounts,
+    setTestAccount,
     createAccount,
     updateAccount,
     me: getActiveUser,

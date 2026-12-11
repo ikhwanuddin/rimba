@@ -91,7 +91,11 @@ class Row:
 async def task_rows(
     session: AsyncSession, project_id: int
 ) -> tuple[list[Row], list[dict]]:
-    """All tasks of a project as Rows, plus all notes (newest first)."""
+    """All tasks of a project as Rows, plus all notes (newest first).
+
+    Test accounts (models.User.is_test) are left out: their answers, badges and
+    notes are not part of the ground truth.
+    """
     T, C, R = models.AnnotationTask, models.Clip, models.Recording
     CF, FN = models.ClipFeature, models.FeatureName
     SEA, SEAT, Tag = (
@@ -105,6 +109,8 @@ async def task_rows(
         models.User,
     )
     CAN, N = models.ClipAnnotationNote, models.Note
+    real = U.is_test.is_(False)
+    test_users = select(U.id).where(U.is_test.is_(True))
 
     tasks = (
         await session.execute(
@@ -153,6 +159,8 @@ async def task_rows(
             .join(Tag, Tag.id == CT.tag_id)
             .where(
                 CT.clip_annotation_id.in_(ca_in),
+                CT.created_by_id.not_in(test_users)
+                | CT.created_by_id.is_(None),
                 Tag.key.in_(
                     (ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY, FILTER_KEY)
                 ),
@@ -175,7 +183,7 @@ async def task_rows(
                 B.created_on,
             )
             .join(U, U.id == B.user_id)
-            .where(B.annotation_task_id.in_(in_project))
+            .where(B.annotation_task_id.in_(in_project), real)
         )
     ).all():
         created_on = _utc(created_on)
@@ -199,7 +207,7 @@ async def task_rows(
             )
             .join(N, N.id == CAN.note_id)
             .join(U, U.id == N.created_by_id)
-            .where(CAN.clip_annotation_id.in_(ca_in))
+            .where(CAN.clip_annotation_id.in_(ca_in), real)
             .order_by(N.created_on.desc())
         )
     ).all():
@@ -407,7 +415,10 @@ async def accounts(session: AsyncSession) -> list[dict]:
     users = (
         await session.execute(
             select(models.User)
-            .where(models.User.is_superuser.is_(False))
+            .where(
+                models.User.is_superuser.is_(False),
+                models.User.is_test.is_(False),
+            )
             .order_by(models.User.username)
         )
     ).scalars()

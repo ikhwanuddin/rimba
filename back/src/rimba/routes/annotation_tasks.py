@@ -128,6 +128,62 @@ def _naive_utc(t: datetime.datetime) -> datetime.datetime:
     )
 
 
+async def test_ids(session) -> set[UUID]:
+    """RIMBA: ids of the test accounts (models.User.is_test)."""
+    U = models.User
+    return set(await session.scalars(select(U.id).where(U.is_test.is_(True))))
+
+
+async def purge_test(session, task_id: int, tests: set[UUID]) -> bool:
+    """RIMBA: remove what test accounts left on a clip a real annotator takes.
+
+    Their badges (held, answered), the answer tags they added and their notes,
+    so the clip reaches the annotator as if the test account never opened it.
+    Returns whether anything was removed. The caller commits.
+    """
+    if not tests:
+        return False
+    B, CT, T = (
+        models.AnnotationStatusBadge,
+        models.ClipAnnotationTag,
+        models.AnnotationTask,
+    )
+    CAN, N = models.ClipAnnotationNote, models.Note
+    ca_id = await session.scalar(
+        select(T.clip_annotation_id).where(T.id == task_id)
+    )
+    gone = (
+        await session.execute(
+            delete(B).where(
+                B.annotation_task_id == task_id, B.user_id.in_(tests)
+            )
+        )
+    ).rowcount
+    gone += (
+        await session.execute(
+            delete(CT).where(
+                CT.clip_annotation_id == ca_id, CT.created_by_id.in_(tests)
+            )
+        )
+    ).rowcount
+    note_ids = list(
+        await session.scalars(
+            select(N.id)
+            .join(CAN, CAN.note_id == N.id)
+            .where(CAN.clip_annotation_id == ca_id, N.created_by_id.in_(tests))
+        )
+    )
+    if note_ids:
+        await session.execute(delete(CAN).where(CAN.note_id.in_(note_ids)))
+        await session.execute(delete(N).where(N.id.in_(note_ids)))
+        gone += len(note_ids)
+    if gone:
+        api.annotation_tasks._cache.clear()
+        api.clip_annotations._cache.clear()
+        api.notes._cache.clear()
+    return bool(gone)
+
+
 def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
     """Get the API router for annotation tasks."""
     active_user = get_current_user_dependency(settings)
@@ -304,7 +360,10 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         annotation_project_uuid: UUID,
         user: Annotated[schemas.SimpleUser, Depends(active_user)],
     ):
-        """RIMBA: answered clips per annotator in a project."""
+        """RIMBA: answered clips per annotator in a project.
+
+        Test accounts are left out (only a test account sees its own numbers).
+        """
         T, B, U = (
             models.AnnotationTask,
             models.AnnotationStatusBadge,
@@ -319,9 +378,16 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                 T.annotation_project_id == project.id
             )
         )
+        tests = await test_ids(session)
         done = (
             await session.execute(
-                select(B.annotation_task_id, U.username, B.created_on, U.name)
+                select(
+                    B.annotation_task_id,
+                    U.username,
+                    B.created_on,
+                    U.name,
+                    B.user_id,
+                )
                 .join(T, T.id == B.annotation_task_id)
                 .join(U, U.id == B.user_id)
                 .where(
@@ -330,6 +396,7 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                 )
             )
         ).all()
+        done = [r for r in done if r[4] not in tests or r[4] == user.id]
         today = (datetime.datetime.now(datetime.timezone.utc) + WIB).date()
         days = [
             today - datetime.timedelta(days=DAYS - 1 - i) for i in range(DAYS)
@@ -340,21 +407,23 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         for name, display in (
             await session.execute(
                 select(U.username, U.name).where(
-                    U.is_active.is_(True), U.is_superuser.is_(False)
+                    U.is_active.is_(True),
+                    U.is_superuser.is_(False),
+                    (U.is_test.is_(False)) | (U.id == user.id),
                 )
             )
         ).all():
             by_user[name], names[name] = 0, display or name
-        for _, name, created_on, display in done:
+        for _, name, created_on, display, user_id in done:
             by_user[name] = by_user.get(name, 0) + 1
             names[name] = display or name
             i = index.get((_naive_utc(created_on) + WIB).date())
             if i is not None:
-                by_day[i] += 1
+                by_day[i] += user_id not in tests
                 my_by_day[i] += name == user.username
         answer_rows = (
             await session.execute(
-                select(Tag.value, U.username)
+                select(Tag.value, U.username, U.id)
                 .join(CT, CT.tag_id == Tag.id)
                 .join(U, U.id == CT.created_by_id)
                 .join(T, T.clip_annotation_id == CT.clip_annotation_id)
@@ -366,13 +435,14 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         ).all()
         answers = {v: 0 for v in ANSWER_VALUES}
         my_answers = {v: 0 for v in ANSWER_VALUES}
-        for value, name in answer_rows:
-            answers[value] = answers.get(value, 0) + 1
+        for value, name, user_id in answer_rows:
+            if user_id not in tests:
+                answers[value] = answers.get(value, 0) + 1
             if name == user.username:
                 my_answers[value] = my_answers.get(value, 0) + 1
         return Progress(
             done_by_me=by_user.get(user.username, 0),
-            remaining=total - len({t for t, *_ in done}),
+            remaining=total - len({r[0] for r in done if r[4] not in tests}),
             total=total,
             by_user=by_user,
             today_by_me=my_by_day[-1],
@@ -527,7 +597,7 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
 
         key is REASON_KEY or TRUE_SPECIES_KEY. mine = this annotator's values in
         the project, most recently used first; team = values the other annotators
-        used and this one has not, most used first. The fixed choices
+        (not test accounts) used and this one has not, most used first. The fixed choices
         (REASON_VALUES, NOT_SPECIES_VALUES) are left out: they have buttons.
         """
         if key not in (REASON_KEY, TRUE_SPECIES_KEY):
@@ -552,10 +622,11 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                 .order_by(CT.created_on.desc(), CT.id.desc())
             )
         ).all()
+        tests = await test_ids(session)
         mine: list[str] = []
         team: dict[str, int] = {}
         for value, by in rows:
-            if value in fixed:
+            if value in fixed or (by in tests and by != user.id):
                 continue
             if by == user.id:
                 if value not in mine:
@@ -635,6 +706,11 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                     )
                 )
             ).all()
+            # a real annotator does not see test accounts on the clip (their
+            # traces were removed when the clip was taken)
+            tests = await test_ids(session)
+            if user.id not in tests:
+                rows = [r for r in rows if r[0] not in tests]
             done_by = {
                 u for u, st, _ in rows if st == AnnotationState.completed
             }
@@ -690,6 +766,12 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         The clip the annotator already holds (taken, not answered) comes first;
         otherwise the first clip in task order that is not answered and not held
         by someone else within the lease. Taking a clip adds an "assigned" badge.
+
+        Test accounts: a real annotator does not see them (their badges do not
+        count, and taking such a clip removes what they left there, see
+        purge_test). A test account takes clips from the end of the queue, so it
+        rarely meets the annotators, and never a clip they hold or answered.
+        remaining counts only real answers.
         """
         T, B = models.AnnotationTask, models.AnnotationStatusBadge
         async with CLAIM_LOCK:
@@ -713,10 +795,18 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                     ).where(B.annotation_task_id.in_(in_project))
                 )
             ).all()
-            completed, mine_done, holder = set(), 0, {}
+            tests = await test_ids(session)
+            is_test = user.id in tests
+            if is_test:
+                ids = ids[::-1]
+            else:
+                rows = [r for r in rows if r[1] not in tests]
+            completed, real_done, mine_done, holder = set(), set(), 0, {}
             for task_id, user_id, state, created_on in rows:
                 if state == AnnotationState.completed:
                     completed.add(task_id)
+                    if user_id not in tests:
+                        real_done.add(task_id)
                     mine_done += user_id == user.id
                 elif state == AnnotationState.assigned:
                     if (
@@ -748,6 +838,8 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                 )
             task = None
             if pick is not None:
+                if not is_test:
+                    await purge_test(session, pick, tests)
                 # (re)start my lease: one assigned badge per user and task
                 await session.execute(
                     delete(B).where(
@@ -770,7 +862,7 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             return Claim(
                 task=task,
                 done_by_me=mine_done,
-                remaining=len(open_ids),
+                remaining=len(ids) - len(real_done),
                 total=len(ids),
             )
 

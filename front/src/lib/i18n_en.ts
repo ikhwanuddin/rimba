@@ -653,6 +653,8 @@ const EN: Record<string, string> = {
     "• Your answer is still about the sound in the question box. The Listen to selection box is not saved.",
   "• Pita frekuensi yang terakhir kamu dengar ikut tercatat bersama jawaban.":
     "• The last frequency band you listened to is recorded with the answer.",
+  "• Latihan ini bisa dibuka lagi lewat tombol Fitur baru, dan penjelasannya ada di Petunjuk.":
+    "• You can open this practice again with the New feature button; the explanation is also in Instructions.",
   "• Penjelasan ini ada lagi di Petunjuk.":
     "• You can find this again in the Instructions.",
   "Gagal menyimpan, coba lagi.": "Could not save, please try again.",
@@ -834,6 +836,36 @@ const EN: Record<string, string> = {
   "Kata sandi minimal 8 karakter.": "The password needs at least 8 characters.",
   "Kata sandi tidak boleh sama dengan nama pengguna.":
     "The password cannot be the same as the username.",
+  // RIMBA 0.15: test accounts, closable feature introductions
+  "Latihan bisa dibuka lagi lewat tombol Fitur baru.":
+    "You can open the practice again with the New feature button.",
+  "Tutup. Bisa dibuka lagi lewat tombol Fitur baru.":
+    "Close. You can open it again with the New feature button.",
+  Tutup: "Close",
+  "Buka lagi latihan fitur terbaru": "Open the newest feature practice again",
+  "Fitur baru": "New feature",
+  "belum dicoba": "not tried yet",
+  "Akun uji": "Test account",
+  "akun uji": "test accounts",
+  "Jawaban, catatan, dan klip yang kamu pegang tidak terlihat anotator lain dan tidak masuk Laporan. Klip diambil dari ujung antrean; kalau anotator lain kemudian mendapat klip itu, jawabanmu di klip itu dihapus.":
+    "Your answers, notes and the clips you hold are hidden from the other annotators and left out of the Report. Clips come from the end of the queue; if another annotator later gets one of them, your answer on it is removed.",
+  "Jadikan akun biasa": "Make it a normal account",
+  "Jadikan akun uji": "Make it a test account",
+  "Untuk mencoba RIMBA sebagai anotator. Tidak terlihat anotator lain, jawabannya tidak masuk Laporan maupun saran tim, dan mengambil klip dari ujung antrean. Kalau anotator lain kemudian mendapat klip itu, jawaban akun uji di klip itu dihapus.":
+    "For trying RIMBA as an annotator. Hidden from the other annotators, its answers stay out of the Report and the team suggestions, and it takes clips from the end of the queue. If another annotator later gets one of those clips, the test answer on it is removed.",
+  "Sekarang akun biasa.": "Now a normal account.",
+  "Sekarang akun uji.": "Now a test account.",
+  "Jadikan {name} akun biasa?": "Make {name} a normal account?",
+  "Jadikan {name} akun uji?": "Make {name} a test account?",
+  "@{u} jadi anotator biasa: terlihat anotator lain dan jawabannya masuk Laporan.":
+    "@{u} becomes a normal annotator: visible to the other annotators, with answers in the Report.",
+  "Hanya bisa diubah selama akun ini belum punya jawaban.":
+    "Can only be changed while this account has no answers.",
+  "Akun ini sudah punya jawaban, jadi tanda akun uji tidak bisa diubah.":
+    "This account already has answers, so its test-account mark cannot be changed.",
+  "Akun admin tidak bisa jadi akun uji.":
+    "An admin account cannot be a test account.",
+  "Akun tidak ditemukan.": "Account not found.",
 };
 
 export default EN;

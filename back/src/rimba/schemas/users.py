@@ -28,6 +28,7 @@ class User(schemas.BaseUser[uuid.UUID]):
     username: str
     name: Optional[str] = None
     created_on: datetime.datetime
+    is_test: bool = False
 
 
 class UserCreate(schemas.BaseUserCreate):
@@ -35,6 +36,8 @@ class UserCreate(schemas.BaseUserCreate):
 
     username: str
     name: str | None = None
+    # RIMBA: set by the admin when creating an account (register is admin only)
+    is_test: bool = False
 
 
 class UserUpdate(schemas.BaseUserUpdate):

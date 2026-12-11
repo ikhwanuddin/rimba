@@ -75,8 +75,8 @@ function Contents({ children }: { children: ReactNode }) {
     <div className="flex flex-col w-full max-w-full min-h-screen">
       <NavBar user={user} onLogout={handleLogout} />
       <main className="flex-grow w-full max-w-full h-full overflow-x-clip">
-        {/* annotators practise each new feature once before working */}
-        <FeatureIntroGate mandatory={!user.is_superuser}>
+        {/* annotators see each new feature (twice) before working */}
+        <FeatureIntroGate auto={!user.is_superuser}>
           {children}
         </FeatureIntroGate>
       </main>

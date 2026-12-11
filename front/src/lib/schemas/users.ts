@@ -7,6 +7,8 @@ export const UserSchema = z.object({
   name: z.string().nullable().optional(),
   // RIMBA: used to show admin-only menus
   is_superuser: z.boolean().optional(),
+  // RIMBA: a test account, hidden from the other annotators
+  is_test: z.boolean().optional(),
 });
 
 export const UserCreateSchema = z

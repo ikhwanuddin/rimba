@@ -1,10 +1,20 @@
-"""RIMBA: finished "what's new" introductions per account."""
+"""RIMBA: "what's new" introductions shown per account (twice, a day apart)."""
+
+import datetime
 
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 
-from rimba import api
+from rimba import api, models
 
 URL = "/api/v1/feature_intros/"
+
+
+def _state(r):
+    assert r.status_code == 200, r.text
+    return {
+        s["feature"]: (s["shown"], s["finished"], s["due"]) for s in r.json()
+    }
 
 
 async def test_feature_intros(
@@ -21,16 +31,39 @@ async def test_feature_intros(
             == 422
         )
 
-    r = client.post(URL, params={"feature": "dengar-pilihan"}, cookies=cookies)
-    assert r.status_code == 200, r.text
-    assert r.json() == ["dengar-pilihan"]
-    # idempotent
-    assert client.post(
-        URL, params={"feature": "dengar-pilihan"}, cookies=cookies
-    ).json() == ["dengar-pilihan"]
-    assert client.post(
-        URL, params={"feature": "fitur-2"}, cookies=cookies
-    ).json() == ["dengar-pilihan", "fitur-2"]
+    # opened by itself and closed without finishing: not due again today
+    post = lambda **p: client.post(URL, params=p, cookies=cookies)  # noqa: E731
+    assert _state(post(feature="dengar-pilihan")) == {
+        "dengar-pilihan": (1, False, False)
+    }
+    # a manual replay finished: does not count as a showing
+    assert _state(
+        post(feature="dengar-pilihan", shown=False, finished=True)
+    ) == {"dengar-pilihan": (1, True, False)}
+
+    # the next day it is due once more, then never again
+    yesterday = datetime.datetime.now(
+        datetime.timezone.utc
+    ) - datetime.timedelta(days=1)
+    await session.execute(
+        update(models.FeatureIntro).values(shown_on=yesterday)
+    )
+    await session.commit()
+    assert _state(client.get(URL, cookies=cookies)) == {
+        "dengar-pilihan": (1, True, True)
+    }
+    assert _state(post(feature="dengar-pilihan")) == {
+        "dengar-pilihan": (2, True, False)
+    }
+    await session.execute(
+        update(models.FeatureIntro).values(shown_on=yesterday)
+    )
+    await session.commit()
+    assert _state(client.get(URL, cookies=cookies))["dengar-pilihan"] == (
+        2,
+        True,
+        False,
+    )
 
     # another account starts fresh
     await api.users.create(

@@ -25,7 +25,9 @@ def get_auth_router(settings: Settings) -> APIRouter:
         # logged in (same endpoint, with the admin's cookie); everyone else,
         # logged in or not, gets 403.
         if user is None or not user.is_superuser:
-            raise HTTPException(status_code=403, detail="Akun hanya dibuat oleh admin.")
+            raise HTTPException(
+                status_code=403, detail="Akun hanya dibuat oleh admin."
+            )
 
     auth_router.include_router(
         fastapi_users.get_register_router(User, UserCreate),

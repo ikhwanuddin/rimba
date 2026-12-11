@@ -1,8 +1,10 @@
 """Module containing the router for the Auth."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from soundevent.data import AnnotationState
 from sqlalchemy import select
 
 from rimba import models
@@ -53,12 +55,50 @@ def get_users_router(settings: RimbaSettings) -> APIRouter:
                 email=u.email,
                 active=u.is_active,
                 admin=u.is_superuser,
+                test=u.is_test,
                 created=iso(u.created_on),
                 last_login=iso(u.last_login_on),
                 last_seen=iso(u.last_seen_on),
             )
             for u in users
         ]
+
+    @users_router.patch("/accounts/{user_id}/test/")
+    async def set_test(
+        session: Session,
+        user_id: UUID,
+        value: bool,
+        _: Annotated[models.User, Depends(admin)],
+    ) -> dict:
+        """Mark an annotator account as a test account, or back.
+
+        Only for an account without answers: otherwise real answers would be
+        hidden (and later removed), or test answers would count as real ones.
+        Not part of PATCH /users/{id}, where an annotator could set it on
+        their own account through /users/me.
+        """
+        user = await session.get(models.User, user_id)
+        if user is None:
+            raise HTTPException(404, "Akun tidak ditemukan.")
+        if user.is_superuser:
+            raise HTTPException(422, "Akun admin tidak bisa jadi akun uji.")
+        B = models.AnnotationStatusBadge
+        answered = await session.scalar(
+            select(B.id)
+            .where(
+                B.user_id == user.id,
+                B.state == AnnotationState.completed,
+            )
+            .limit(1)
+        )
+        if answered is not None and user.is_test != value:
+            raise HTTPException(
+                409,
+                "Akun ini sudah punya jawaban, jadi tanda akun uji tidak bisa diubah.",
+            )
+        user.is_test = value
+        await session.commit()
+        return dict(id=str(user.id), test=user.is_test)
 
     users_router.include_router(
         fastapi_users.get_users_router(User, UserUpdate)

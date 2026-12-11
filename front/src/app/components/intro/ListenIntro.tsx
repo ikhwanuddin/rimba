@@ -1,6 +1,6 @@
 /* RIMBA: guided practice for "Dengar pilihan" (listening selection).
  *
- * Shown once per account by FeatureIntroGate. The annotator works through a
+ * Opened by FeatureIntroGate (twice per account, and on request). The annotator works through a
  * real Way Canguk clip (demoClip.ts) with the same controls and keys as the
  * real annotation page: listen to the whole clip, press F and drag a box
  * around the bird's note series below the insect drone, compare the filtered selection with the
@@ -768,7 +768,11 @@ export default function ListenIntro({
                   "• Filter tidak bisa memisahkan suara yang frekuensinya sama dengan serangga. Kalau tetap ragu, pilih Tidak yakin.",
                 )}
               </li>
-              <li>{t("• Penjelasan ini ada lagi di Petunjuk.")}</li>
+              <li>
+                {t(
+                  "• Latihan ini bisa dibuka lagi lewat tombol Fitur baru, dan penjelasannya ada di Petunjuk.",
+                )}
+              </li>
             </ul>
             {error && (
               <Note tone="warn">

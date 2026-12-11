@@ -94,6 +94,8 @@ function errorText(error: unknown): string {
   if (typeof detail === "object" && detail != null && "reason" in detail)
     return t(String((detail as { reason: string }).reason));
   if (Array.isArray(detail)) return t("Isian belum benar. Periksa lagi.");
+  // RIMBA's own messages are already sentences in Indonesian
+  if (typeof detail === "string" && detail.includes(" ")) return t(detail);
   return t("Gagal menyimpan. Coba lagi.");
 }
 
@@ -118,7 +120,8 @@ export default function Page() {
 
   const accounts = data ?? [];
   const now = dataUpdatedAt || Date.now();
-  const annotators = accounts.filter((a) => !a.admin);
+  const annotators = accounts.filter((a) => !a.admin && !a.test);
+  const tests = accounts.filter((a) => a.test).length;
   const online = annotators.filter(
     (a) =>
       a.last_seen != null &&
@@ -139,6 +142,7 @@ export default function Page() {
           <Stat label={t("anotator")} value={annotators.length} />
           <Stat label={t("aktif 15 menit terakhir")} value={online} dot />
           {off > 0 && <Stat label={t("nonaktif")} value={off} />}
+          {tests > 0 && <Stat label={t("akun uji")} value={tests} />}
           <Button
             mode="filled"
             variant="primary"
@@ -220,9 +224,9 @@ function AccountCard({
   now: number;
   self: boolean;
 }) {
-  const [dialog, setDialog] = useState<null | "name" | "password" | "active">(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    null | "name" | "password" | "active" | "test"
+  >(null);
   const tone =
     AVATAR[
       a.username.split("").reduce((s, c) => s + c.charCodeAt(0), 0) %
@@ -251,6 +255,7 @@ function AccountCard({
             </span>
             {a.admin && <Badge tone="violet">{t("Admin")}</Badge>}
             {self && <Badge tone="emerald">{t("Anda")}</Badge>}
+            {a.test && <Badge tone="sky">{t("Akun uji")}</Badge>}
             {!a.active && <Badge tone="stone">{t("nonaktif")}</Badge>}
           </div>
           <span className="truncate text-sm text-stone-500 dark:text-stone-400">
@@ -292,6 +297,11 @@ function AccountCard({
         <CardAction onClick={() => setDialog("password")}>
           {t("Atur ulang sandi")}
         </CardAction>
+        {!a.admin && (
+          <CardAction onClick={() => setDialog("test")}>
+            {a.test ? t("Jadikan akun biasa") : t("Jadikan akun uji")}
+          </CardAction>
+        )}
         {!self && (
           <CardAction
             onClick={() => setDialog("active")}
@@ -315,6 +325,9 @@ function AccountCard({
       {dialog === "active" && (
         <ActiveDialog account={a} onClose={() => setDialog(null)} />
       )}
+      {dialog === "test" && (
+        <TestDialog account={a} onClose={() => setDialog(null)} />
+      )}
     </li>
   );
 }
@@ -323,7 +336,7 @@ function Badge({
   tone,
   children,
 }: {
-  tone: "violet" | "emerald" | "stone";
+  tone: "violet" | "emerald" | "stone" | "sky";
   children: ReactNode;
 }) {
   const c = {
@@ -333,6 +346,7 @@ function Badge({
       "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-400/10 dark:text-emerald-200 dark:ring-emerald-400/30",
     stone:
       "bg-stone-100 text-stone-600 ring-stone-200 dark:bg-stone-700/50 dark:text-stone-300 dark:ring-stone-600",
+    sky: "bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-400/10 dark:text-sky-200 dark:ring-sky-400/30",
   }[tone];
   return (
     <span
@@ -536,6 +550,7 @@ function CreateDialog({
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isTest, setIsTest] = useState(false);
   const [done, setDone] = useState<null | {
     username: string;
     password: string;
@@ -554,6 +569,7 @@ function CreateDialog({
       setUsername(suggested);
       setEmail("");
       setPassword(randomPassword());
+      setIsTest(false);
       setDone(null);
       create.reset();
     }
@@ -590,6 +606,7 @@ function CreateDialog({
                 name: name.trim(),
                 email: email.trim() || `${user}@rimba.ikhwanuddin.com`,
                 password,
+                is_test: isTest,
               });
             }}
           >
@@ -640,6 +657,29 @@ function CreateDialog({
             >
               <PasswordInput value={password} onChange={setPassword} />
             </Field>
+            <label
+              className={classNames(
+                "flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 transition-colors",
+                isTest
+                  ? "bg-sky-50 ring-sky-300 dark:bg-sky-400/10 dark:ring-sky-400/40"
+                  : "ring-stone-200 hover:bg-stone-50 dark:ring-stone-700 dark:hover:bg-stone-800",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={isTest}
+                onChange={(e) => setIsTest(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-stone-300 text-sky-600 focus:ring-sky-500"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                  {t("Akun uji")}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400">
+                  {TEST_NOTE()}
+                </span>
+              </span>
+            </label>
             <ErrorLine text={create.isError ? errorText(create.error) : null} />
             <div className="flex justify-end gap-2">
               <Button
@@ -665,6 +705,78 @@ function CreateDialog({
           </form>
         )
       }
+    </DialogOverlay>
+  );
+}
+
+const TEST_NOTE = () =>
+  t(
+    "Untuk mencoba RIMBA sebagai anotator. Tidak terlihat anotator lain, jawabannya tidak masuk Laporan maupun saran tim, dan mengambil klip dari ujung antrean. Kalau anotator lain kemudian mendapat klip itu, jawaban akun uji di klip itu dihapus.",
+  );
+
+function TestDialog({
+  account: a,
+  onClose,
+}: {
+  account: Account;
+  onClose: () => void;
+}) {
+  const client = useQueryClient();
+  const save = useMutation({
+    mutationFn: () => api.user.setTestAccount(a.id, !a.test),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["rimba-accounts"] });
+      toast.success(
+        a.test ? t("Sekarang akun biasa.") : t("Sekarang akun uji."),
+      );
+      onClose();
+    },
+  });
+  return (
+    <DialogOverlay
+      title={
+        a.test
+          ? t("Jadikan {name} akun biasa?", { name: a.name || a.username })
+          : t("Jadikan {name} akun uji?", { name: a.name || a.username })
+      }
+      onClose={onClose}
+    >
+      {() => (
+        <div className="flex w-[min(26rem,calc(100vw-5rem))] flex-col gap-4">
+          <p className="text-sm text-stone-600 dark:text-stone-300">
+            {a.test
+              ? t(
+                  "@{u} jadi anotator biasa: terlihat anotator lain dan jawabannya masuk Laporan.",
+                  { u: a.username },
+                )
+              : TEST_NOTE()}
+          </p>
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            {t("Hanya bisa diubah selama akun ini belum punya jawaban.")}
+          </p>
+          <ErrorLine text={save.isError ? errorText(save.error) : null} />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              mode="text"
+              variant="secondary"
+              padding="px-3 py-2"
+              onClick={onClose}
+            >
+              {t("Batal")}
+            </Button>
+            <Button
+              mode="filled"
+              variant="primary"
+              padding="px-4 py-2"
+              disabled={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {a.test ? t("Jadikan akun biasa") : t("Jadikan akun uji")}
+            </Button>
+          </div>
+        </div>
+      )}
     </DialogOverlay>
   );
 }
