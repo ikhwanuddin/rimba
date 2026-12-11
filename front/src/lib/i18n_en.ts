@@ -196,6 +196,16 @@ const EN: Record<string, string> = {
   "Gagal menyimpan jawaban. Coba lagi.":
     "Could not save the answer. Try again.",
   "(tanpa label)": "(no label)",
+  "Kenapa? Pilih salah satu atau ketik alasanmu.":
+    "Why? Pick one or type your reason.",
+  "← Kembali": "← Back",
+  "Catatan disimpan.": "Note saved.",
+  "Catatan dihapus.": "Note deleted.",
+  "Catatan diperbarui.": "Note updated.",
+  masalah: "issue",
+  Lihat: "See",
+  "Pilih simpan sebagai catatan atau tandai sebagai masalah.":
+    "Save it as a note, or flag it as an issue.",
   "kenapa? Pilih salah satu atau ketik alasanmu.":
     "why? Pick one or type your reason.",
   "atau ketik alasan lain…": "or type another reason…",

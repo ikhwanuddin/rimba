@@ -7,6 +7,7 @@ import UserContext from "@/app/contexts/user";
 
 import ClipAnnotationNotesBase from "@/lib/components/clip_annotations/ClipAnnotationNotes";
 
+import { t } from "@/lib/i18n";
 import type { ClipAnnotation } from "@/lib/types";
 
 export default function ClipAnnotationNotes({
@@ -23,9 +24,9 @@ export default function ClipAnnotationNotes({
   } = useClipAnnotation({
     uuid: clipAnnotation?.uuid,
     clipAnnotation,
-    onAddClipAnnotationNote: () => toast.success("Note added."),
-    onRemoveClipAnnotationNote: () => toast.success("Note removed."),
-    onUpdateClipAnnotationNote: () => toast.success("Note updated."),
+    onAddClipAnnotationNote: () => toast.success(t("Catatan disimpan.")),
+    onRemoveClipAnnotationNote: () => toast.success(t("Catatan dihapus.")),
+    onUpdateClipAnnotationNote: () => toast.success(t("Catatan diperbarui.")),
   });
 
   return (

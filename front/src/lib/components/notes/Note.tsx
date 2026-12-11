@@ -1,12 +1,13 @@
+import classNames from "classnames";
+
 import {
   DeleteIcon,
   GoToIcon,
   IssueIcon,
   NoteIcon,
 } from "@/lib/components/icons";
-import Button from "@/lib/components/ui/Button";
 
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import type * as types from "@/lib/types";
 
 export type NoteProps = {
@@ -19,6 +20,9 @@ export type NoteProps = {
   onDeleteNote?: () => void;
 };
 
+const action =
+  "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors";
+
 export default function Note({
   note,
   canDelete = false,
@@ -28,63 +32,95 @@ export default function Note({
   onResolveNote,
   onDeleteNote,
 }: NoteProps) {
+  const who = note.created_by?.name || note.created_by?.username || "anonim";
   return (
-    <li role="article" className="relative p-2 pl-6">
-      <div className="flex flex-col flex-1 gap-2">
-        <div className="flex absolute -left-3 z-10 flex-row justify-center items-center w-6 h-6 rounded-full bg-stone-100 dark:bg-stone-900">
-          {note.is_issue ? (
-            <IssueIcon className="inline-block w-5 h-5 text-red-600 dark:text-red-400" />
-          ) : (
-            <NoteIcon className="inline-block w-5 h-5 text-ston-500" />
+    <li role="article" className="flex gap-3 py-3">
+      <div
+        className={classNames(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+          note.is_issue
+            ? "bg-red-50 text-red-600 dark:bg-red-900/40 dark:text-red-300"
+            : "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+        )}
+      >
+        {note.is_issue ? (
+          <IssueIcon className="h-4 w-4" />
+        ) : (
+          <NoteIcon className="h-4 w-4" />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="break-words font-semibold text-stone-800 dark:text-stone-100">
+            {who}
+          </span>
+          {note.is_issue && (
+            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/50 dark:text-red-200">
+              {t("masalah")}
+            </span>
           )}
-        </div>
-        <h4 className="flex flex-col items-start text-base font-medium leading-6 md:flex-row lg:items-center text-stone-700 dark:text-stone-300 gap-2">
-          <span className="flex-1">
-            {note.created_by?.username || "anonymous"}
-          </span>
-          {noteType != null ? (
-            <span className="font-thin">{noteType}</span>
+          {noteType ? (
+            <span className="text-xs text-stone-500 dark:text-stone-400">
+              {noteType}
+            </span>
           ) : null}
-          <span className="text-xs font-normal text-stone-500 dark:text-stone-400">
-            {" "}
-            {note.created_on.toLocaleString()}
+          <span className="text-xs text-stone-500 dark:text-stone-400">
+            {note.created_on.toLocaleString(locale(), {
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </span>
-        </h4>
-        <p className="text-sm text-stone-500 dark:text-stone-400">
+        </div>
+        <p className="whitespace-pre-wrap break-words text-sm text-stone-700 dark:text-stone-300">
           {note.message}
         </p>
-        <div className="flex flex-row gap-4 justify-end">
-          {onClickNote == null ? null : (
-            <Button mode="text" onClick={onClickNote}>
-              <GoToIcon className="inline-block mr-1 w-4 h-4 text-emerald-700 dark:text-emerald-400" />{" "}
-              See
-            </Button>
-          )}
-          {note.is_issue && canResolve && (
-            <Button
-              mode="text"
-              variant="warning"
-              className="text-xs"
-              onClick={onResolveNote}
-            >
-              <IssueIcon className="inline-block mr-1 w-4 h-4" />
-              {t("Selesaikan")}
-            </Button>
-          )}
-          {canDelete ? (
-            <>
-              <Button
-                mode="text"
-                variant="danger"
-                className="text-xs"
-                onClick={onDeleteNote}
+        {(onClickNote != null ||
+          (note.is_issue && canResolve) ||
+          canDelete) && (
+          <div className="-ml-2 flex flex-row flex-wrap gap-1">
+            {onClickNote != null && (
+              <button
+                type="button"
+                onClick={onClickNote}
+                className={classNames(
+                  action,
+                  "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-stone-700",
+                )}
               >
-                <DeleteIcon className="inline-block mr-1 w-4 h-4" />
+                <GoToIcon className="h-4 w-4" />
+                {t("Lihat")}
+              </button>
+            )}
+            {note.is_issue && canResolve && (
+              <button
+                type="button"
+                onClick={onResolveNote}
+                className={classNames(
+                  action,
+                  "text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-stone-700",
+                )}
+              >
+                <IssueIcon className="h-4 w-4" />
+                {t("Selesaikan")}
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={onDeleteNote}
+                className={classNames(
+                  action,
+                  "text-stone-500 hover:bg-red-50 hover:text-red-700 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-red-300",
+                )}
+              >
+                <DeleteIcon className="h-4 w-4" />
                 {t("Hapus")}
-              </Button>
-            </>
-          ) : null}
-        </div>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </li>
   );

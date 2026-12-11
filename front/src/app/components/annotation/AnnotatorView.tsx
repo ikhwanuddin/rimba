@@ -14,6 +14,7 @@
  * edited and the whole 6 s clip is shown. Species labels carry their scientific
  * name. Metadata, filters, maps and settings are hidden. */
 import {
+  CheckCircleIcon,
   ChevronDownIcon,
   ClipboardDocumentListIcon,
   QuestionMarkCircleIcon,
@@ -22,7 +23,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import classNames from "classnames";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import toast from "react-hot-toast";
 import { useHotkeys } from "react-hotkeys-hook";
 
@@ -64,19 +65,19 @@ const ANSWERS = [
     value: "ya",
     label: "Ya",
     hotkey: "1",
-    className: "bg-emerald-700 hover:bg-emerald-800 text-white",
+    tone: "ya",
   },
   {
     value: "tidak",
     label: "Tidak",
     hotkey: "2",
-    className: "bg-red-700 hover:bg-red-800 text-white",
+    tone: "tidak",
   },
   {
     value: "tidak yakin",
     label: "Tidak yakin",
     hotkey: "3",
-    className: "bg-amber-500 hover:bg-amber-600 text-stone-900",
+    tone: "ragu",
   },
 ] as const;
 
@@ -86,6 +87,52 @@ type QueueState = {
   claim: Claim | null;
   loading: boolean;
 };
+
+const TONES = {
+  ya: "bg-emerald-700 text-white hover:bg-emerald-800",
+  tidak: "bg-red-700 text-white hover:bg-red-800",
+  ragu: "bg-amber-400 text-stone-900 hover:bg-amber-500",
+} as const;
+type Tone = keyof typeof TONES;
+
+/* RIMBA: one answer button for every step (Yes/No/Not sure and the follow-up
+ * choices), so they all share one size (Rifqi, 10 Dec 2026). Buttons sit in an
+ * equal-column grid and fill their cell; long labels wrap inside. */
+function Choice({
+  tone,
+  hotkey,
+  selected = false,
+  disabled,
+  onClick,
+  children,
+}: {
+  tone: Tone;
+  hotkey: string;
+  selected?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-pressed={selected}
+      className={classNames(
+        "flex h-full min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-base font-semibold leading-snug shadow-sm transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 active:scale-[0.98] disabled:opacity-50",
+        TONES[tone],
+        selected &&
+          "ring-4 ring-stone-900 ring-offset-2 dark:ring-stone-100 dark:ring-offset-stone-800",
+      )}
+    >
+      <span>{children}</span>
+      <kbd className="hidden rounded-md bg-black/15 px-1.5 py-0.5 text-xs font-medium sm:inline [@media(hover:none)]:hidden">
+        {hotkey}
+      </kbd>
+    </button>
+  );
+}
 
 /** A toolbar button that opens and closes a panel (pressed = panel open). */
 function ToggleButton({
@@ -108,7 +155,7 @@ function ToggleButton({
       aria-expanded={pressed}
       onClick={onClick}
       className={classNames(
-        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40",
+        "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-medium shadow-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40",
         pressed
           ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-900/40 dark:text-emerald-200"
           : "border-stone-300 bg-white text-stone-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200 dark:hover:border-emerald-500 dark:hover:text-emerald-200",
@@ -249,16 +296,16 @@ export default function AnnotatorView({
   const c = q.claim;
   return (
     <div className="flex flex-col gap-4 max-w-6xl mx-auto">
-      <div className="flex flex-row flex-wrap items-center gap-4">
+      <div className="flex flex-row flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-3 shadow-sm dark:border-stone-700 dark:bg-stone-800">
         <button
           type="button"
-          className="rounded-md border border-stone-300 px-3 py-1 hover:bg-stone-200 disabled:opacity-40 dark:border-stone-600 dark:hover:bg-stone-700"
+          className="inline-flex h-9 items-center rounded-lg border border-stone-300 px-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 disabled:opacity-40 dark:border-stone-600 dark:text-stone-200 dark:hover:bg-stone-700"
           onClick={goPrev}
           disabled={q.pos <= 0}
         >
           {t("← Sebelumnya")}
         </button>
-        <div className="flex flex-col grow min-w-48">
+        <div className="order-first flex min-w-48 grow basis-full flex-col gap-1 sm:order-none sm:basis-0">
           <span className="text-sm text-stone-600 dark:text-stone-400">
             {c
               ? t(
@@ -271,9 +318,9 @@ export default function AnnotatorView({
                 )
               : "…"}
           </span>
-          <div className="h-2 w-full rounded-full bg-stone-200 dark:bg-stone-700">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
             <div
-              className="h-2 rounded-full bg-emerald-600"
+              className="h-2 rounded-full bg-emerald-600 transition-[width] duration-500"
               style={{
                 width: `${c && c.total ? (100 * (c.total - c.remaining)) / c.total : 0}%`,
               }}
@@ -283,17 +330,17 @@ export default function AnnotatorView({
         <button
           type="button"
           className={classNames(
-            "rounded-md px-3 py-1 disabled:opacity-40",
+            "inline-flex h-9 items-center rounded-lg px-3 text-sm transition-colors disabled:opacity-40",
             answered
               ? "bg-emerald-700 font-bold text-white shadow-sm hover:bg-emerald-800"
-              : "border border-stone-300 hover:bg-stone-200 dark:border-stone-600 dark:hover:bg-stone-700",
+              : "border border-stone-300 font-medium text-stone-700 hover:bg-stone-100 dark:border-stone-600 dark:text-stone-200 dark:hover:bg-stone-700",
           )}
           onClick={goNext}
           disabled={q.loading}
         >
           {t("Berikutnya →")}
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ToggleButton
             pressed={showMine}
             onClick={() => setShowMine((s) => !s)}
@@ -312,7 +359,7 @@ export default function AnnotatorView({
         </div>
       </div>
       {showHelp && (
-        <div className="flex flex-col gap-1 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
+        <div className="flex flex-col gap-1 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200">
           {localized(annotationProject.annotation_instructions ?? "")
             .split("\n")
             .map((line, i) =>
@@ -484,7 +531,7 @@ function TextPick({
     );
   };
   return (
-    <div className="flex w-full max-w-xl flex-row items-center gap-2">
+    <div className="flex w-full flex-row items-center gap-2">
       <div className="relative flex-1">
         <input
           ref={inputRef}
@@ -498,7 +545,6 @@ function TextPick({
             setOpen(true);
             setHi(-1);
           }}
-          onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
             if (
@@ -524,10 +570,10 @@ function TextPick({
               else onBack();
             }
           }}
-          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-stone-600 dark:bg-stone-900"
+          className="h-11 w-full rounded-xl border border-stone-300 bg-white px-3 text-base placeholder:text-stone-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 dark:border-stone-600 dark:bg-stone-900"
         />
         {open && matches.length > 0 && (
-          <ul className="absolute bottom-full z-[70] mb-1 max-h-64 w-full overflow-auto rounded-md border border-stone-300 bg-white py-1 shadow-lg dark:border-stone-600 dark:bg-stone-800">
+          <ul className="absolute bottom-full z-[70] mb-1 max-h-64 w-full overflow-auto rounded-xl border border-stone-300 bg-white py-1 shadow-lg dark:border-stone-600 dark:bg-stone-800">
             {matches.map((m, i) => (
               <li key={m}>
                 <button
@@ -559,7 +605,7 @@ function TextPick({
         type="button"
         disabled={disabled || !q}
         onClick={() => pick(text)}
-        className="rounded-md bg-stone-700 px-3 py-2 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-40"
+        className="inline-flex h-11 shrink-0 items-center rounded-xl bg-stone-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-stone-900 disabled:opacity-40 dark:bg-stone-600 dark:hover:bg-stone-500"
       >
         {t("Simpan")}{" "}
         <kbd className="ml-1 rounded bg-black/20 px-1 text-xs font-normal [@media(hover:none)]:hidden">
@@ -588,7 +634,7 @@ function Chips({
           type="button"
           disabled={disabled}
           onClick={() => onPick(v)}
-          className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm font-semibold hover:bg-stone-200 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
+          className="rounded-full border border-stone-300 bg-white px-3 py-1 text-sm font-medium transition-colors hover:border-emerald-600 hover:bg-emerald-50 disabled:opacity-60 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600"
         >
           <SpeciesName value={v} />
         </button>
@@ -751,87 +797,95 @@ function AnswerPanel({
         : "")
     : null;
 
-  const btn =
-    "rounded-lg px-4 py-2 text-base font-semibold shadow-sm disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-emerald-300";
-  const back = (
-    <button
-      type="button"
-      onClick={() => setPending(null)}
-      className="text-sm text-stone-500 underline"
-    >
-      {t("Kembali")} <kbd className="[@media(hover:none)]:hidden">Esc</kbd>
-    </button>
+  // header of a follow-up step: the first answer, the question, and the way back
+  const stepHead = (tone: Tone, label: string, question: string) => (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-row items-center justify-between gap-3">
+        <span
+          className={classNames(
+            "rounded-full px-3 py-1 text-sm font-bold",
+            TONES[tone],
+          )}
+        >
+          {t(label)}
+        </span>
+        <button
+          type="button"
+          onClick={() => setPending(null)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-700"
+        >
+          {t("← Kembali")}
+          <kbd className="rounded-md bg-stone-200 px-1.5 py-0.5 text-xs dark:bg-stone-700 [@media(hover:none)]:hidden">
+            Esc
+          </kbd>
+        </button>
+      </div>
+      <p className="text-lg">{question}</p>
+    </div>
   );
+  const grid = "grid w-full grid-cols-1 gap-3 sm:grid-cols-3";
 
   return (
     <>
       {/* the question and the answer buttons stay pinned to the bottom of the window */}
-      <div className="sticky bottom-0 z-[60] -mx-1 flex flex-col gap-3 rounded-lg border border-stone-200 bg-white/95 p-4 shadow-[0_-6px_16px_-8px_rgba(0,0,0,0.25)] backdrop-blur dark:border-stone-700 dark:bg-stone-800/95">
+      <div className="sticky bottom-0 z-[60] -mx-1 flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white/95 p-4 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur dark:border-stone-700 dark:bg-stone-800/95">
         {pending === null && (
           <>
             <p className="text-lg">
               {t("Apakah suara di dalam kotak adalah")}{" "}
               <span className="font-bold">{labelNode}</span>?
             </p>
-            <div className="flex flex-row flex-wrap items-center gap-3">
+            <div className="grid w-full grid-cols-3 gap-3">
               {ANSWERS.map((a) => (
-                <button
+                <Choice
                   key={a.value}
-                  type="button"
+                  tone={a.tone}
+                  hotkey={a.hotkey}
+                  selected={answer === a.value}
                   disabled={busy}
                   onClick={() => press(a.hotkey)}
-                  className={classNames(
-                    "min-w-32 rounded-lg px-5 py-2.5 text-lg font-bold shadow-sm disabled:opacity-50 focus:outline-none focus:ring-4 focus:ring-emerald-300",
-                    a.className,
-                    answer === a.value &&
-                      "ring-4 ring-offset-2 ring-stone-900 dark:ring-stone-100",
-                  )}
                 >
-                  {t(a.label)}{" "}
-                  <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
-                    {a.hotkey}
-                  </kbd>
-                </button>
+                  {t(a.label)}
+                </Choice>
               ))}
-              {savedText && (
-                <p className="text-sm text-stone-600 dark:text-stone-300">
-                  {t('Jawaban tersimpan: "{a}".', { a: savedText })}{" "}
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                    {t("Lanjut dengan Berikutnya")}
-                    <kbd className="ml-1 rounded bg-stone-200 px-1 text-xs font-normal dark:bg-stone-700 [@media(hover:none)]:hidden">
-                      →
-                    </kbd>
-                    {t(", atau klik jawaban lain untuk mengubahnya.")}
-                  </span>
-                </p>
-              )}
             </div>
+            {savedText && (
+              <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-stone-600 dark:text-stone-300">
+                <CheckCircleIcon
+                  className="h-5 w-5 shrink-0 text-emerald-600"
+                  aria-hidden="true"
+                />
+                {t('Jawaban tersimpan: "{a}".', { a: savedText })}{" "}
+                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                  {t("Lanjut dengan Berikutnya")}
+                  <kbd className="ml-1 rounded bg-stone-200 px-1 text-xs font-normal dark:bg-stone-700 [@media(hover:none)]:hidden">
+                    →
+                  </kbd>
+                  {t(", atau klik jawaban lain untuk mengubahnya.")}
+                </span>
+              </p>
+            )}
           </>
         )}
         {pending === "tidak yakin" && (
           <>
-            <p className="text-lg">
-              <span className="font-bold">{t("Tidak yakin")}</span>
-              {": "}
-              {t("kenapa? Pilih salah satu atau ketik alasanmu.")}
-            </p>
-            <div className="flex flex-row flex-wrap items-center gap-3">
+            {stepHead(
+              "ragu",
+              "Tidak yakin",
+              t("Kenapa? Pilih salah satu atau ketik alasanmu."),
+            )}
+            <div className={grid}>
               {REASONS.map((r) => (
-                <button
+                <Choice
                   key={r.value}
-                  type="button"
+                  tone="ragu"
+                  hotkey={r.hotkey}
+                  selected={savedReason === r.value}
                   disabled={busy}
                   onClick={() => submit("tidak yakin", { reason: r.value })}
-                  className={classNames(
-                    btn,
-                    "bg-amber-500 hover:bg-amber-600 text-stone-900",
-                  )}
                 >
-                  {t(r.label)}{" "}
-                  <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
-                    {r.hotkey}
-                  </kbd>
-                </button>
+                  {t(r.label)}
+                </Choice>
               ))}
             </div>
             <TextPick
@@ -848,35 +902,29 @@ function AnswerPanel({
               disabled={busy}
               onPick={(v) => submit("tidak yakin", { reason: v })}
             />
-            {back}
           </>
         )}
         {pending === "tidak" && (
           <>
-            <p className="text-lg">
-              <span className="font-bold">{t("Tidak")}</span>
-              {". "}
-              {t("Kalau bukan {s}, apa yang terdengar di dalam kotak?", {
+            {stepHead(
+              "tidak",
+              "Tidak",
+              t("Kalau bukan {s}, apa yang terdengar di dalam kotak?", {
                 s: labelText,
-              })}
-            </p>
-            <div className="flex flex-row flex-wrap items-center gap-3">
+              }),
+            )}
+            <div className={grid}>
               {NOT_SPECIES.map((n) => (
-                <button
+                <Choice
                   key={n.value}
-                  type="button"
+                  tone="tidak"
+                  hotkey={n.hotkey}
+                  selected={savedSpecies === n.value}
                   disabled={busy}
                   onClick={() => submit("tidak", { trueSpecies: n.value })}
-                  className={classNames(
-                    btn,
-                    "bg-red-700 hover:bg-red-800 text-white",
-                  )}
                 >
-                  {t(n.label)}{" "}
-                  <kbd className="ml-1 rounded bg-black/15 px-1.5 text-sm font-normal [@media(hover:none)]:hidden">
-                    {n.hotkey}
-                  </kbd>
-                </button>
+                  {t(n.label)}
+                </Choice>
               ))}
             </div>
             <TextPick
@@ -896,7 +944,6 @@ function AnswerPanel({
               disabled={busy}
               onPick={(v) => submit("tidak", { trueSpecies: sumatran(v) })}
             />
-            {back}
           </>
         )}
       </div>
@@ -946,7 +993,7 @@ function MyAnswers({
       timeZone: "Asia/Jakarta",
     });
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-800">
+    <div className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm dark:border-stone-700 dark:bg-stone-800">
       <div className="flex flex-row flex-wrap items-center gap-2">
         <h3 className="mr-2 font-semibold">{t("Jawabanku")}</h3>
         {MINE_FILTERS.map((f) => (
