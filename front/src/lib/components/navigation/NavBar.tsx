@@ -67,7 +67,8 @@ function UserMenu({ user, onLogout }: { user?: User; onLogout?: () => void }) {
         <span className="hidden whitespace-nowrap lg:inline">
           {user?.name || user?.username}
         </span>
-        <ChevronDownIcon className="h-4 w-4" />
+        {/* Di HP 320 px panah ini membuat navbar melebar keluar layar. */}
+        <ChevronDownIcon className="hidden h-4 w-4 sm:block" />
       </Menu.Button>
       <Transition
         as={Fragment}

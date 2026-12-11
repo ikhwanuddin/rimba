@@ -99,11 +99,26 @@ function labelStyle(
   if (box == null) return { display: "none" };
   const [left, top, right] = scaleBBoxToViewport(dimensions, box, viewport);
   const y = Math.max(top, 0) + 4;
-  if (left > dimensions.width - 160 && right - left < 160) {
-    return { right: Math.max(dimensions.width - right, 0) + 4, top: y };
+  const { width } = dimensions;
+  // The label may wrap onto more lines but never runs past the spectrogram:
+  // its width is capped to the room left on its side. When that room is too
+  // small for a readable name (a box near the edge of a phone screen), the
+  // label moves to the left edge and may use the whole width.
+  const fit = (style: CSSProperties, room: number): CSSProperties =>
+    width <= 0
+      ? style
+      : room >= MIN_LABEL_WIDTH
+        ? { ...style, maxWidth: room }
+        : { left: 4, top: y, maxWidth: Math.max(width - 8, 0) };
+  if (left > width - 160 && right - left < 160) {
+    const r = Math.max(width - right, 0) + 4;
+    return fit({ right: r, top: y }, width - r - 4);
   }
-  return { left: Math.max(left, 0) + 4, top: y };
+  const l = Math.max(left, 0) + 4;
+  return fit({ left: l, top: y }, width - l - 4);
 }
+
+const MIN_LABEL_WIDTH = 140;
 
 export function SoundEventSpectrogramTagsBase({
   soundEvent,
@@ -158,24 +173,26 @@ export function SpectrogramTag({
   return (
     <span
       title={tagText(tag)}
-      className="flex flex-row gap-1.5 items-center py-0.5 px-1.5 text-xs font-semibold whitespace-nowrap rounded-md border shadow w-fit bg-white/95 border-stone-300 text-stone-900"
+      className="flex flex-row gap-1.5 items-center py-0.5 px-1.5 max-w-full text-xs font-semibold leading-snug rounded-md border shadow w-fit bg-white/95 border-stone-300 text-stone-900"
     >
       <span
         className={classNames(
-          "w-2.5 h-2.5 rounded-full border-[3px]",
+          "w-2.5 h-2.5 rounded-full border-[3px] shrink-0",
           cls.border,
         )}
       />
-      {tag.key === "species" ? (
-        <SpeciesName value={tag.value} />
-      ) : (
-        tagValue(tag.value)
-      )}
+      <span className="min-w-0 break-words">
+        {tag.key === "species" ? (
+          <SpeciesName value={tag.value} />
+        ) : (
+          tagValue(tag.value)
+        )}
+      </span>
       {!disabled && (
         <button
           type="button"
           aria-label={t("Hapus {v}", { v: tagValue(tag.value) })}
-          className="text-stone-500 hover:text-red-600"
+          className="shrink-0 text-stone-500 hover:text-red-600"
           onClick={onClick}
         >
           <CloseIcon className="inline-block w-3 h-3 stroke-2" />
