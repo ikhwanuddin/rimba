@@ -13,6 +13,7 @@ from rimba.routes.clips import clips_router
 from rimba.routes.datasets import dataset_router
 from rimba.routes.evaluation_sets import get_evaluation_sets_router
 from rimba.routes.evaluations import evaluations_router
+from rimba.routes.feature_intros import get_feature_intros_router
 from rimba.routes.features import features_router
 from rimba.routes.model_runs import get_model_runs_router
 from rimba.routes.notes import notes_router
@@ -183,6 +184,13 @@ def get_main_router(settings: Settings):
         evaluations_router,
         prefix="/evaluations",
         tags=["Evaluations"],
+    )
+
+    # RIMBA: finished "what's new" introductions
+    main_router.include_router(
+        get_feature_intros_router(settings),
+        prefix="/feature_intros",
+        tags=["Feature Introductions"],
     )
 
     # Extensions

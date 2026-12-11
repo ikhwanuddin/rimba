@@ -34,6 +34,7 @@ from rimba.models.evaluation_set import (
     EvaluationSetUserRun,
 )
 from rimba.models.feature import FeatureName
+from rimba.models.feature_intro import FeatureIntro
 from rimba.models.model_run import (
     ModelRun,
     ModelRunEvaluation,
@@ -71,6 +72,7 @@ from rimba.models.user_run import (
 )
 
 __all__ = [
+    "FeatureIntro",
     "AccessToken",
     "AnnotationProject",
     "AnnotationProjectTag",

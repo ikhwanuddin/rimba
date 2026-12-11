@@ -587,6 +587,84 @@ const EN: Record<string, string> = {
     "• It is only a listening aid: the question box does not change. Its use is recorded with the answer for the report.",
   "• Filter tidak bisa memisahkan suara yang frekuensinya sama dengan serangga. Kalau tetap ragu, pilih Tidak yakin.":
     "• The filter cannot separate sounds at the same frequency as the insects. If you are still unsure, choose Not sure.",
+  "Spektrogram klip latihan": "Spectrogram of the practice clip",
+  "dengung serangga": "insect drone",
+  "kicau burung": "bird call",
+  "contoh: seret seperti ini": "example: drag like this",
+  "Putar klip penuh": "Play full clip",
+  "Pas! Kotakmu mengurung kicau dan meninggalkan dengung serangga di luar. Dengar: kicaunya jauh lebih jelas.":
+    "Spot on! Your box holds the call and leaves the insect drone outside. Listen: the call is much clearer.",
+  "Kotakmu masih mengenai dengung serangga, jadi dengungnya ikut terdengar. Seret ulang dengan batas atas di bawah 4 kHz.":
+    "Your box still touches the insect drone, so you still hear it. Drag again with the top edge below 4 kHz.",
+  "Kotakmu belum mengenai kicau burung (garis menurun di sekitar 2–3 kHz). Tekan Dengar pilihan lalu seret ulang.":
+    "Your box misses the bird call (the falling line around 2–3 kHz). Press Listen to selection and drag again.",
+  "Kotakmu hanya mengenai sebagian kicau. Buat sedikit lebih tinggi supaya seluruh kicau masuk.":
+    "Your box only covers part of the call. Make it a little taller so the whole call fits.",
+  "Tekan F untuk menyeret lagi.": "Press F to drag again.",
+  Baru: "New",
+  "Fitur baru di RIMBA": "New in RIMBA",
+  "Saring dengung serangga, lalu dengarkan hanya suara di dalam kotak yang kamu pilih.":
+    "Filter out the insect drone and hear only the sound inside the box you choose.",
+  "Kadang ada suara lain yang terus terdengar sepanjang klip, misalnya dengung serangga, sehingga kicau burung sulit didengar. Sekarang kamu bisa menyeret kotak di spektrogram: bagian di luar kotak digelapkan, dan yang diputar hanya waktu dan frekuensi di dalam kotak.":
+    "Sometimes another sound goes on through the whole clip, an insect drone for example, and the bird is hard to hear. Now you can drag a box on the spectrogram: everything outside it is darkened, and only the time and frequencies inside the box are played.",
+  "Lebih jelas": "Clearer",
+  "Dengung di frekuensi lain teredam, kicau tetap utuh.":
+    "Drones at other frequencies are muted, the call stays whole.",
+  "Tidak mengubah soal": "Same question",
+  "Kotak pertanyaan tetap sama. Ini hanya alat bantu dengar.":
+    "The question box stays the same. It is only a listening aid.",
+  Tercatat: "Recorded",
+  "Pemakaiannya ikut tercatat bersama jawabanmu.":
+    "Its use is recorded with your answer.",
+  "Ayo coba dulu dengan klip latihan. Hanya sekitar satu menit, dan tidak ada jawaban yang disimpan.":
+    "Let's try it on a practice clip first. It takes about a minute, and no answer is saved.",
+  "Dengarkan klip latihan sampai habis":
+    "Listen to the practice clip to the end",
+  "Tekan Dengar pilihan (F), lalu seret kotak di sekitar satu kicau":
+    "Press Listen to selection (F), then drag a box around one call",
+  "Bandingkan: putar pilihan, lalu putar klip penuh":
+    "Compare: play the selection, then the full clip",
+  "Hapus kotak dengan Esc": "Remove the box with Esc",
+  "Pita terang di atas 5 kHz (label merah) adalah dengung serangga yang terdengar sepanjang klip. Kicau burung ada di kotak biru, lebih pelan.":
+    "The bright band above 5 kHz (red label) is the insect drone heard through the whole clip. The bird calls are in the blue boxes, quieter.",
+  "Kicau ada di sekitar 2–3 kHz, dengung di atas 5 kHz. Kotak yang baik mengurung kicau tanpa menyentuh dengung. Di ponsel, seret dengan jari.":
+    "The calls are around 2–3 kHz, the drone above 5 kHz. A good box holds a call without touching the drone. On a phone, drag with your finger.",
+  "Dengarkan bedanya. Centang Ulang kalau ingin pilihan diputar berulang.":
+    "Hear the difference. Tick Loop to keep the selection playing.",
+  "Kalau sudah selesai mendengar, hapus kotak supaya kembali mendengar klip penuh.":
+    "When you have finished listening, remove the box to hear the full clip again.",
+  "Putar pilihan (P)": "Play selection (P)",
+  "Putar klip penuh (Spasi)": "Play full clip (Space)",
+  "Dengungnya mengganggu, kan? Lanjut untuk menyaringnya.":
+    "The drone gets in the way, right? Continue to filter it out.",
+  "Bagus. Kotaknya hilang dan klip kembali utuh.":
+    "Good. The box is gone and the clip is whole again.",
+  "Kamu siap memakai Dengar pilihan":
+    "You are ready to use Listen to selection",
+  "Yang perlu diingat:": "Remember:",
+  "Langkah {n} dari {total}:": "Step {n} of {total}:",
+  "seret kotak": "drag a box",
+  "putar atau jeda pilihan": "play or pause the selection",
+  "hapus kotak": "remove the box",
+  "• Jawab tetap tentang suara di dalam kotak pertanyaan. Kotak Dengar pilihan tidak disimpan.":
+    "• Your answer is still about the sound in the question box. The Listen to selection box is not saved.",
+  "• Pita frekuensi yang terakhir kamu dengar ikut tercatat bersama jawaban.":
+    "• The last frequency band you listened to is recorded with the answer.",
+  "• Penjelasan ini ada lagi di Petunjuk.":
+    "• You can find this again in the Instructions.",
+  "Gagal menyimpan, coba lagi.": "Could not save, please try again.",
+  "Latihan: tidak ada jawaban yang disimpan": "Practice: no answers are saved",
+  "Selesaikan langkah ini dulu": "Finish this step first",
+  "Mulai latihan": "Start practice",
+  Lanjut: "Continue",
+  "Mengerti, mulai bekerja": "Got it, start working",
+  "Ulangi latihan": "Practise again",
+  "Lihat latihan fitur baru (Dengar pilihan)":
+    "See the new feature practice (Listen to selection)",
+  Dengar: "Listen",
+  Pilih: "Select",
+  Bandingkan: "Compare",
+  Siap: "Ready",
 };
 
 export default EN;

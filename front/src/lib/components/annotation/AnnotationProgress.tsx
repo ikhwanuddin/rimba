@@ -1,6 +1,8 @@
 import { FC, FormEvent, useCallback, useMemo } from "react";
 import toast from "react-hot-toast";
 
+import { useFeatureIntro } from "@/app/components/intro/FeatureIntroGate";
+
 import ShortcutHelper from "@/lib/components/ShortcutHelper";
 import FilterBar from "@/lib/components/filters/FilterBar";
 import FilterButton from "@/lib/components/filters/FilterButton";
@@ -219,7 +221,12 @@ export default function AnnotationProgress({
             width="max-w-prose"
           >
             {() => (
-              <p className="max-w-prose whitespace-pre-wrap">{instructions}</p>
+              <>
+                <p className="max-w-prose whitespace-pre-wrap">
+                  {instructions}
+                </p>
+                <ReplayIntro />
+              </>
             )}
           </Dialog>
           <span className="inline-flex gap-1 items-center text-sm whitespace-nowrap">
@@ -291,5 +298,20 @@ export default function AnnotationProgress({
         </Button>
       </Tooltip>
     </div>
+  );
+}
+
+/* RIMBA: admins see the annotators' practice of the newest feature from here
+ * (annotators get it once on their own page, and again from its Instructions). */
+function ReplayIntro() {
+  const { replay } = useFeatureIntro();
+  return (
+    <button
+      type="button"
+      onClick={() => replay()}
+      className="mt-3 rounded-full bg-emerald-700 px-3 py-1 text-sm font-semibold text-white hover:bg-emerald-800"
+    >
+      {t("Lihat latihan fitur baru (Dengar pilihan)")}
+    </button>
   );
 }

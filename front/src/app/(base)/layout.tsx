@@ -5,6 +5,8 @@ import { type ReactNode, useCallback, useContext } from "react";
 import toast from "react-hot-toast";
 import { HotkeysProvider } from "react-hotkeys-hook";
 
+import FeatureIntroGate from "@/app/components/intro/FeatureIntroGate";
+
 import useActiveUser from "@/app/hooks/api/useActiveUser";
 
 import Loading from "@/app/loading";
@@ -73,7 +75,10 @@ function Contents({ children }: { children: ReactNode }) {
     <div className="flex flex-col w-full max-w-full min-h-screen">
       <NavBar user={user} onLogout={handleLogout} />
       <main className="flex-grow w-full max-w-full h-full overflow-x-clip">
-        {children}
+        {/* annotators practise each new feature once before working */}
+        <FeatureIntroGate mandatory={!user.is_superuser}>
+          {children}
+        </FeatureIntroGate>
       </main>
     </div>
   );

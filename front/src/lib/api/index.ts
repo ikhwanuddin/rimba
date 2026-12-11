@@ -17,6 +17,7 @@ import { registerClipAPI } from "./clips";
 import { registerDatasetAPI } from "./datasets";
 import { registerEvaluationSetAPI } from "./evaluation_sets";
 import { registerEvaluationAPI } from "./evaluations";
+import { registerFeatureIntrosAPI } from "./feature_intros";
 import { registerModelRunAPI } from "./model_runs";
 import { registerNotesAPI } from "./notes";
 import { registerPluginsAPI } from "./plugins";
@@ -59,6 +60,7 @@ export default function createAPI(config: APIConfig = DEFAULT_CONFIG) {
       baseUrl: config.baseURL,
     }),
     notes: registerNotesAPI(instance),
+    featureIntros: registerFeatureIntrosAPI(instance),
     recordings: registerRecordingAPI(instance),
     soundEvents: registerSoundEventAPI(instance),
     spectrograms: registerSpectrogramAPI({ baseUrl: config.baseURL }),

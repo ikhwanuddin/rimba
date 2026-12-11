@@ -57,6 +57,7 @@ import type {
 } from "@/lib/types";
 
 import ClipAnnotationNotes from "../clip_annotations/ClipAnnotationNotes";
+import { useFeatureIntro } from "../intro/FeatureIntroGate";
 import ClipAnnotationSpectrogram from "./AnnotationClip";
 import { bandText } from "./ListenSelection";
 
@@ -1185,10 +1186,18 @@ function NotesCount({ n }: { n: number }) {
  * annotators know when to save a note and when to flag an issue (the admin sees
  * issues in the project's issue list and in the Report). */
 function ListenHelp() {
+  const { replay } = useFeatureIntro();
   return (
     <>
-      <p className="font-bold text-emerald-800 dark:text-emerald-300">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-bold text-emerald-800 dark:text-emerald-300">
         {t("DENGAR PILIHAN (FILTER)")}
+        <button
+          type="button"
+          onClick={() => replay("dengar-pilihan")}
+          className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-emerald-800"
+        >
+          {t("Ulangi latihan")}
+        </button>
       </p>
       <p>
         {t(
