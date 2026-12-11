@@ -6,7 +6,7 @@
  * -1 dBFS peak, so a steady insect chorus outside the band drops away and the
  * candidate bird call is easier to hear. It is a listening aid only: the box is
  * not saved and the claim box is unchanged. Every filtered playback reports its
- * band through onListen, and the answer stores the last one (tag
+ * box (band and time span) through onListen, and the answer stores the last one (tag
  * "filter_dengar", admin report), so the paper can say how often it was used.
  * Keys: F draw a box, P play / pause it, Esc remove it. */
 import {
@@ -30,7 +30,8 @@ import type {
   SpectrogramWindow,
 } from "@/lib/types";
 
-export type Band = { low: number; high: number };
+/** The box of a filtered playback: band (Hz) and time span (s in the recording). */
+export type Band = { low: number; high: number; t0: number; t1: number };
 type Box = { t0: number; t1: number; f0: number; f1: number };
 
 /** Server filter order; sosfiltfilt doubles it (about 60 dB per octave). */
@@ -44,7 +45,7 @@ const EDGE_HZ = 50;
 const round10 = (f: number) => Math.round(f / 10) * 10;
 
 /** "1,2–3,4 kHz" in the page language. */
-function khz(b: Band) {
+function khz(b: Pick<Band, "low" | "high">) {
   const f = (v: number) =>
     (v / 1000).toLocaleString(locale(), {
       minimumFractionDigits: 1,
@@ -65,6 +66,11 @@ function secs(a: number, b: number) {
 /** The band as stored with the answer: "1200-3400" (Hz). */
 export function bandText(b: Band) {
   return `${Math.round(b.low)}-${Math.round(b.high)}`;
+}
+
+/** The time span as stored with the answer: "1.50-4.20" (s). */
+export function timeText(b: Band) {
+  return `${b.t0.toFixed(2)}-${b.t1.toFixed(2)}`;
 }
 
 export default function ListenSelection({
@@ -151,7 +157,7 @@ export default function ListenSelection({
       el.play()
         .then(() => {
           setPlaying(true);
-          onListen?.({ low, high });
+          onListen?.({ low, high, t0: b.t0, t1: b.t1 });
         })
         .catch(() => setPlaying(false));
     },

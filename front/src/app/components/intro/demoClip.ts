@@ -1,76 +1,69 @@
 /* RIMBA: the practice clip of the "Dengar pilihan" introduction.
  *
- * Made in the browser, so the practice needs no recording, no server and saves
- * nothing: a loud insect drone (pulsing noise band at 5.0–6.2 kHz) through the
- * whole clip, and three quieter two-note bird phrases sweeping 3.3 → 2.1 kHz.
- * A box around a phrase below the drone hears the bird clearly; a box that
- * reaches the drone still hears it.
+ * A real 6 s recording from Way Canguk (MAARU 2D400, 8 May 2026 17:45, mono
+ * channel, BirdNET: Square-tailed Drongo-Cuckoo 0.96; not one of the stage 2
+ * clips or species), shipped as a static 16 kHz WAV peak-normalised to
+ * −1 dBFS. A loud insect drone (5.5–7 kHz) runs through the whole clip; the
+ * bird sings a rising series of notes (2.5 → 3.3 kHz) from 1.7 to 3.8 s. A box
+ * around the series below the drone hears the bird clearly; a box that reaches
+ * the drone still hears it. Nothing is sent to the server but the GET of the
+ * file.
  */
 
+export const CLIP_URL = "/intro/dengar-pilihan.wav";
 export const SR = 16000;
 export const SECONDS = 6;
 export const NYQUIST = SR / 2;
 
-/** Drone and bird bands, used to check the practice box. */
-export const DRONE = { low: 5000, high: 6200 };
-export const BIRD = { low: 2100, high: 3300 };
-/** Start of each bird phrase (s) and its length (two notes). */
-export const PHRASES = [0.9, 2.6, 4.3];
-export const PHRASE_LEN = 0.5;
+/** Drone and bird bands, measured on the clip, used to check the practice box. */
+export const DRONE = { low: 5500, high: 7000 };
+export const BIRD = { low: 2400, high: 3400 };
+/** Time span of the bird's note series (s). */
+export const CALL = { t0: 1.65, t1: 3.8 };
+/** Highest box top that still leaves the drone out (the filter needs room). */
+export const MAX_TOP = DRONE.low - 700;
 
-const NOTES = [
-  { at: 0, dur: 0.22, f0: 3300, f1: 2300 },
-  { at: 0.32, dur: 0.18, f0: 3000, f1: 2100 },
-];
-
-/** Small deterministic PRNG, so every annotator hears the same clip. */
-function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let x = s;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
+/** Samples of a mono 16-bit PCM WAV at SR, as floats in [-1, 1]. */
+export function parseWav(buf: ArrayBuffer): Float32Array<ArrayBuffer> {
+  const v = new DataView(buf);
+  const tag = (o: number) =>
+    String.fromCharCode(
+      v.getUint8(o),
+      v.getUint8(o + 1),
+      v.getUint8(o + 2),
+      v.getUint8(o + 3),
+    );
+  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("not a WAV file");
+  let o = 12;
+  let fmt = false;
+  while (o + 8 <= v.byteLength) {
+    const id = tag(o);
+    const size = v.getUint32(o + 4, true);
+    if (id === "fmt ") {
+      const format = v.getUint16(o + 8, true);
+      const channels = v.getUint16(o + 10, true);
+      const rate = v.getUint32(o + 12, true);
+      const bits = v.getUint16(o + 22, true);
+      if (format !== 1 || channels !== 1 || rate !== SR || bits !== 16)
+        throw new Error("expected mono 16-bit PCM at 16 kHz");
+      fmt = true;
+    } else if (id === "data" && fmt) {
+      const n = Math.floor(Math.min(size, v.byteLength - o - 8) / 2);
+      const y = new Float32Array(n);
+      for (let i = 0; i < n; i++)
+        y[i] = v.getInt16(o + 8 + 2 * i, true) / 32768;
+      return y;
+    }
+    o += 8 + size + (size % 2);
+  }
+  throw new Error("WAV without audio data");
 }
 
-export function makeClip(): Float32Array<ArrayBuffer> {
-  const n = SR * SECONDS;
-  const y = new Float32Array(n);
-  const rand = rng(7);
-
-  // insect drone: many close partials in the band, pulsing at 42 Hz
-  const parts = Array.from({ length: 70 }, () => ({
-    f: DRONE.low + rand() * (DRONE.high - DRONE.low),
-    p: rand() * 2 * Math.PI,
-  }));
-  for (let i = 0; i < n; i++) {
-    const t = i / SR;
-    const am =
-      0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * 42 * t), 2);
-    let s = 0;
-    for (const { f, p } of parts) s += Math.sin(2 * Math.PI * f * t + p);
-    y[i] = 0.05 * am * s + 0.012 * (rand() * 2 - 1);
-  }
-
-  // bird: downward whistles, phase-continuous sweep, smooth envelope
-  for (const start of PHRASES) {
-    for (const note of NOTES) {
-      const i0 = Math.round((start + note.at) * SR);
-      const len = Math.round(note.dur * SR);
-      let phase = 0;
-      for (let k = 0; k < len; k++) {
-        const u = k / len;
-        const f = note.f0 + (note.f1 - note.f0) * u;
-        phase += (2 * Math.PI * f) / SR;
-        const env = Math.pow(Math.sin(Math.PI * u), 2);
-        y[i0 + k] += 0.16 * env * Math.sin(phase);
-      }
-    }
-  }
-
-  return peakNormalise(y);
+/** Fetch and decode the practice clip. */
+export async function loadClip(): Promise<Float32Array<ArrayBuffer>> {
+  const r = await fetch(CLIP_URL);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return parseWav(await r.arrayBuffer());
 }
 
 /** Scale to a −1 dBFS peak, as RIMBA does for filtered playback. */
@@ -184,14 +177,13 @@ export function spectrogramImage(y: Float32Array, range = 70): ImageData {
 
 export type Box = { t0: number; t1: number; f0: number; f1: number };
 
-/** What is wrong with a practice box, or null when it frames a bird phrase
- * without the drone. */
+/** What is wrong with a practice box, or null when it frames the bird's
+ * note series without the drone. */
 export function boxProblem(b: Box): "drone" | "miss" | "narrow" | null {
-  const hitsPhrase = PHRASES.some((p) => b.t0 < p + PHRASE_LEN && b.t1 > p);
+  const hitsCall = b.t0 < CALL.t1 && b.t1 > CALL.t0;
   const overlapsBird = b.f0 < BIRD.high && b.f1 > BIRD.low;
-  if (!hitsPhrase || !overlapsBird) return "miss";
-  // the filter needs room to fall off before the drone starts
-  if (b.f1 > DRONE.low - 700) return "drone";
+  if (!hitsCall || !overlapsBird) return "miss";
+  if (b.f1 > MAX_TOP) return "drone";
   if (
     Math.min(b.f1, BIRD.high) - Math.max(b.f0, BIRD.low) <
     0.5 * (BIRD.high - BIRD.low)

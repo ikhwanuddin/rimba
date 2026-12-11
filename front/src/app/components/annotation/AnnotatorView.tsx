@@ -59,7 +59,7 @@ import type {
 import ClipAnnotationNotes from "../clip_annotations/ClipAnnotationNotes";
 import { useFeatureIntro } from "../intro/FeatureIntroGate";
 import ClipAnnotationSpectrogram from "./AnnotationClip";
-import { bandText } from "./ListenSelection";
+import { bandText, timeText } from "./ListenSelection";
 
 export const ANSWER_KEY = "jawaban";
 export const SPECIES_KEY = "species";
@@ -207,10 +207,12 @@ export default function AnnotatorView({
       new URLSearchParams(window.location.search).get("mine") === "1",
   );
   const queryClient = useQueryClient();
-  // band of the last filtered "Dengar pilihan" playback, per clip (task uuid)
+  // box (band and time span) of the last filtered "Dengar pilihan" playback,
+  // per clip (task uuid)
   const [listened, setListened] = useState<{
     task: string;
     band: string;
+    time: string;
   } | null>(null);
 
   const claimNext = useCallback(async () => {
@@ -420,7 +422,11 @@ export default function AnnotatorView({
             tagPalette={tagPalette}
             simple
             onListen={(b) =>
-              setListened({ task: task.uuid, band: bandText(b) })
+              setListened({
+                task: task.uuid,
+                band: bandText(b),
+                time: timeText(b),
+              })
             }
           />
           <AnswerPanel
@@ -431,6 +437,9 @@ export default function AnnotatorView({
             answered={answered}
             listenBand={
               listened?.task === task.uuid ? listened.band : undefined
+            }
+            listenTime={
+              listened?.task === task.uuid ? listened.time : undefined
             }
             onDone={(t, first) => {
               // stay on this clip: the annotator moves on with "Next" or →
@@ -669,6 +678,7 @@ function AnswerPanel({
   clipAnnotation,
   answered,
   listenBand,
+  listenTime,
   onDone,
   onSkip,
 }: {
@@ -679,6 +689,7 @@ function AnswerPanel({
   answered: boolean;
   /** band ("<low>-<high>" Hz) of the last filtered "Dengar pilihan" playback */
   listenBand?: string;
+  listenTime?: string;
   /** first: the clip had no answer before */
   onDone: (task: AnnotationTask, first: boolean) => void;
   onSkip: () => void;
@@ -742,6 +753,7 @@ function AnswerPanel({
         const updated = await api.annotationTasks.answer(task, value, {
           ...opts,
           listenBand,
+          listenTime,
         });
         await refetch();
         setPending(null);
@@ -775,6 +787,7 @@ function AnswerPanel({
       answered,
       answer,
       listenBand,
+      listenTime,
     ],
   );
 

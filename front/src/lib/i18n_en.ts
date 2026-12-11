@@ -588,16 +588,19 @@ const EN: Record<string, string> = {
   "• Filter tidak bisa memisahkan suara yang frekuensinya sama dengan serangga. Kalau tetap ragu, pilih Tidak yakin.":
     "• The filter cannot separate sounds at the same frequency as the insects. If you are still unsure, choose Not sure.",
   "Spektrogram klip latihan": "Spectrogram of the practice clip",
+  "Klip latihan gagal dimuat.": "The practice clip could not be loaded.",
+  "Memuat klip latihan…": "Loading the practice clip…",
+  "Rekaman asli Way Canguk": "Real recording, Way Canguk",
   "dengung serangga": "insect drone",
   "kicau burung": "bird call",
   "contoh: seret seperti ini": "example: drag like this",
   "Putar klip penuh": "Play full clip",
   "Pas! Kotakmu mengurung kicau dan meninggalkan dengung serangga di luar. Dengar: kicaunya jauh lebih jelas.":
     "Spot on! Your box holds the call and leaves the insect drone outside. Listen: the call is much clearer.",
-  "Kotakmu masih mengenai dengung serangga, jadi dengungnya ikut terdengar. Seret ulang dengan batas atas di bawah 4 kHz.":
-    "Your box still touches the insect drone, so you still hear it. Drag again with the top edge below 4 kHz.",
-  "Kotakmu belum mengenai kicau burung (garis menurun di sekitar 2–3 kHz). Tekan Dengar pilihan lalu seret ulang.":
-    "Your box misses the bird call (the falling line around 2–3 kHz). Press Listen to selection and drag again.",
+  "Kotakmu masih mengenai dengung serangga, jadi dengungnya ikut terdengar. Seret ulang dengan batas atas di bawah 4,5 kHz.":
+    "Your box still touches the insect drone, so you still hear it. Drag again with the top edge below 4.5 kHz.",
+  "Kotakmu belum mengenai kicau burung (deretan nada naik di sekitar 2,5–3,5 kHz, detik 1,7–3,8). Tekan Dengar pilihan lalu seret ulang.":
+    "Your box misses the bird call (the rising series of notes around 2.5–3.5 kHz, 1.7–3.8 s). Press Listen to selection and drag again.",
   "Kotakmu hanya mengenai sebagian kicau. Buat sedikit lebih tinggi supaya seluruh kicau masuk.":
     "Your box only covers part of the call. Make it a little taller so the whole call fits.",
   "Tekan F untuk menyeret lagi.": "Press F to drag again.",
@@ -620,15 +623,15 @@ const EN: Record<string, string> = {
     "Let's try it on a practice clip first. It takes about a minute, and no answer is saved.",
   "Dengarkan klip latihan sampai habis":
     "Listen to the practice clip to the end",
-  "Tekan Dengar pilihan (F), lalu seret kotak di sekitar satu kicau":
-    "Press Listen to selection (F), then drag a box around one call",
+  "Tekan Dengar pilihan (F), lalu seret kotak di sekitar deretan kicau":
+    "Press Listen to selection (F), then drag a box around the series of calls",
   "Bandingkan: putar pilihan, lalu putar klip penuh":
     "Compare: play the selection, then the full clip",
   "Hapus kotak dengan Esc": "Remove the box with Esc",
-  "Pita terang di atas 5 kHz (label merah) adalah dengung serangga yang terdengar sepanjang klip. Kicau burung ada di kotak biru, lebih pelan.":
-    "The bright band above 5 kHz (red label) is the insect drone heard through the whole clip. The bird calls are in the blue boxes, quieter.",
-  "Kicau ada di sekitar 2–3 kHz, dengung di atas 5 kHz. Kotak yang baik mengurung kicau tanpa menyentuh dengung. Di ponsel, seret dengan jari.":
-    "The calls are around 2–3 kHz, the drone above 5 kHz. A good box holds a call without touching the drone. On a phone, drag with your finger.",
+  "Pita terang di atas 5 kHz (label merah) adalah dengung serangga yang terdengar sepanjang klip. Kicau burung ada di kotak biru, lebih pelan. Ini rekaman asli dari Way Canguk.":
+    "The bright band above 5 kHz (red label) is the insect drone heard through the whole clip. The bird calls are in the blue box, quieter. This is a real recording from Way Canguk.",
+  "Kicau ada di sekitar 2,5–3,5 kHz, dengung di atas 5 kHz. Kotak yang baik mengurung kicau tanpa menyentuh dengung. Di ponsel, seret dengan jari.":
+    "The calls are around 2.5–3.5 kHz, the drone above 5 kHz. A good box holds the calls without touching the drone. On a phone, drag with your finger.",
   "Dengarkan bedanya. Centang Ulang kalau ingin pilihan diputar berulang.":
     "Hear the difference. Tick Loop to keep the selection playing.",
   "Kalau sudah selesai mendengar, hapus kotak supaya kembali mendengar klip penuh.":

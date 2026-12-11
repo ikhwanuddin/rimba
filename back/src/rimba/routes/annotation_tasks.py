@@ -50,12 +50,14 @@ REASON_KEY = "alasan"
 REASON_VALUES = ("samar", "tumpang tindih", "mirip spesies lain")
 TRUE_SPECIES_KEY = "spesies_benar"
 # RIMBA: "Dengar pilihan" (listening selection) plays a box the annotator drew with a
-# band-pass filter. The last band played before answering is kept as a clip tag
-# "filter_dengar" = "<low>-<high> Hz" (admin only), so the paper can report how often
-# the filter was used and compare those answers. Answering again without the filter
-# keeps the band already stored.
+# band-pass filter. The last box played before answering is kept as a clip tag
+# "filter_dengar" = "<low>-<high> Hz; <start>-<end> s" (admin only; seconds in
+# the recording, as on the spectrogram), so the paper can report how often the
+# filter was used, on which band and time span, and compare those answers.
+# Answering again without the filter keeps the box already stored.
 FILTER_KEY = "filter_dengar"
 LISTEN_BAND = re.compile(r"^(\d{1,5})-(\d{1,5})$")
+LISTEN_TIME = re.compile(r"^(\d{1,4}(?:\.\d{1,3})?)-(\d{1,4}(?:\.\d{1,3})?)$")
 NOT_SPECIES_VALUES = ("tidak tahu", "bukan burung", "tidak ada suara")
 SPECIES_KEY = "species"
 FREE_TEXT_MAX = 200
@@ -119,7 +121,11 @@ DAYS = 14
 
 
 def _naive_utc(t: datetime.datetime) -> datetime.datetime:
-    return t.astimezone(datetime.timezone.utc).replace(tzinfo=None) if t.tzinfo else t
+    return (
+        t.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        if t.tzinfo
+        else t
+    )
 
 
 def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
@@ -299,24 +305,45 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         user: Annotated[schemas.SimpleUser, Depends(active_user)],
     ):
         """RIMBA: answered clips per annotator in a project."""
-        T, B, U = models.AnnotationTask, models.AnnotationStatusBadge, models.User
+        T, B, U = (
+            models.AnnotationTask,
+            models.AnnotationStatusBadge,
+            models.User,
+        )
         CT, Tag = models.ClipAnnotationTag, models.Tag
-        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        project = await api.annotation_projects.get(
+            session, annotation_project_uuid
+        )
         total = await session.scalar(
-            select(func.count(T.id)).where(T.annotation_project_id == project.id))
-        done = (await session.execute(
-            select(B.annotation_task_id, U.username, B.created_on, U.name)
-            .join(T, T.id == B.annotation_task_id).join(U, U.id == B.user_id)
-            .where(T.annotation_project_id == project.id, B.state == AnnotationState.completed)
-        )).all()
+            select(func.count(T.id)).where(
+                T.annotation_project_id == project.id
+            )
+        )
+        done = (
+            await session.execute(
+                select(B.annotation_task_id, U.username, B.created_on, U.name)
+                .join(T, T.id == B.annotation_task_id)
+                .join(U, U.id == B.user_id)
+                .where(
+                    T.annotation_project_id == project.id,
+                    B.state == AnnotationState.completed,
+                )
+            )
+        ).all()
         today = (datetime.datetime.now(datetime.timezone.utc) + WIB).date()
-        days = [today - datetime.timedelta(days=DAYS - 1 - i) for i in range(DAYS)]
+        days = [
+            today - datetime.timedelta(days=DAYS - 1 - i) for i in range(DAYS)
+        ]
         index = {d: i for i, d in enumerate(days)}
         by_user, by_day, my_by_day, names = {}, [0] * DAYS, [0] * DAYS, {}
         # every active annotator is listed, also before their first answer (0)
-        for name, display in (await session.execute(
-            select(U.username, U.name).where(U.is_active.is_(True), U.is_superuser.is_(False))
-        )).all():
+        for name, display in (
+            await session.execute(
+                select(U.username, U.name).where(
+                    U.is_active.is_(True), U.is_superuser.is_(False)
+                )
+            )
+        ).all():
             by_user[name], names[name] = 0, display or name
         for _, name, created_on, display in done:
             by_user[name] = by_user.get(name, 0) + 1
@@ -325,23 +352,38 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             if i is not None:
                 by_day[i] += 1
                 my_by_day[i] += name == user.username
-        answer_rows = (await session.execute(
-            select(Tag.value, U.username)
-            .join(CT, CT.tag_id == Tag.id).join(U, U.id == CT.created_by_id)
-            .join(T, T.clip_annotation_id == CT.clip_annotation_id)
-            .where(T.annotation_project_id == project.id, Tag.key == ANSWER_KEY)
-        )).all()
+        answer_rows = (
+            await session.execute(
+                select(Tag.value, U.username)
+                .join(CT, CT.tag_id == Tag.id)
+                .join(U, U.id == CT.created_by_id)
+                .join(T, T.clip_annotation_id == CT.clip_annotation_id)
+                .where(
+                    T.annotation_project_id == project.id,
+                    Tag.key == ANSWER_KEY,
+                )
+            )
+        ).all()
         answers = {v: 0 for v in ANSWER_VALUES}
         my_answers = {v: 0 for v in ANSWER_VALUES}
         for value, name in answer_rows:
             answers[value] = answers.get(value, 0) + 1
             if name == user.username:
                 my_answers[value] = my_answers.get(value, 0) + 1
-        return Progress(done_by_me=by_user.get(user.username, 0),
-                        remaining=total - len({t for t, *_ in done}), total=total,
-                        by_user=by_user, today_by_me=my_by_day[-1], today_total=by_day[-1],
-                        by_day=by_day, my_by_day=my_by_day, days=[d.isoformat() for d in days],
-                        answers=answers, my_answers=my_answers, names=names)
+        return Progress(
+            done_by_me=by_user.get(user.username, 0),
+            remaining=total - len({t for t, *_ in done}),
+            total=total,
+            by_user=by_user,
+            today_by_me=my_by_day[-1],
+            today_total=by_day[-1],
+            by_day=by_day,
+            my_by_day=my_by_day,
+            days=[d.isoformat() for d in days],
+            answers=answers,
+            my_answers=my_answers,
+            names=names,
+        )
 
     @annotation_tasks_router.get("/mine/", response_model=list[MyAnswer])
     async def my_answers(
@@ -355,45 +397,79 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         correct it (answer_task accepts a new answer from whoever answered it).
         """
         T, B = models.AnnotationTask, models.AnnotationStatusBadge
-        CT, Tag, CN = models.ClipAnnotationTag, models.Tag, models.ClipAnnotationNote
+        CT, Tag, CN = (
+            models.ClipAnnotationTag,
+            models.Tag,
+            models.ClipAnnotationNote,
+        )
         SE, SET = models.SoundEventAnnotation, models.SoundEventAnnotationTag
-        project = await api.annotation_projects.get(session, annotation_project_uuid)
-        rows = (await session.execute(
-            select(T.uuid, T.clip_annotation_id, B.created_on)
-            .join(B, B.annotation_task_id == T.id)
-            .where(T.annotation_project_id == project.id, B.user_id == user.id,
-                   B.state == AnnotationState.completed)
-        )).all()
+        project = await api.annotation_projects.get(
+            session, annotation_project_uuid
+        )
+        rows = (
+            await session.execute(
+                select(T.uuid, T.clip_annotation_id, B.created_on)
+                .join(B, B.annotation_task_id == T.id)
+                .where(
+                    T.annotation_project_id == project.id,
+                    B.user_id == user.id,
+                    B.state == AnnotationState.completed,
+                )
+            )
+        ).all()
         ca_ids = [ca for _, ca, _ in rows]
         if not ca_ids:
             return []
         mine: dict[int, dict[str, str]] = {}
         latest: dict[int, datetime.datetime] = {}
-        for ca, key, value, created_on in (await session.execute(
-            select(CT.clip_annotation_id, Tag.key, Tag.value, CT.created_on)
-            .join(Tag, Tag.id == CT.tag_id)
-            .where(CT.clip_annotation_id.in_(ca_ids), CT.created_by_id == user.id,
-                   Tag.key.in_((ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY)))
-        )).all():
+        for ca, key, value, created_on in (
+            await session.execute(
+                select(
+                    CT.clip_annotation_id, Tag.key, Tag.value, CT.created_on
+                )
+                .join(Tag, Tag.id == CT.tag_id)
+                .where(
+                    CT.clip_annotation_id.in_(ca_ids),
+                    CT.created_by_id == user.id,
+                    Tag.key.in_((ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY)),
+                )
+            )
+        ).all():
             mine.setdefault(ca, {})[key] = value
             if ca not in latest or created_on > latest[ca]:
                 latest[ca] = created_on
         labels: dict[int, list[str]] = {}
-        for ca, value in (await session.execute(
-            select(SE.clip_annotation_id, Tag.value)
-            .join(SET, SET.sound_event_annotation_id == SE.id).join(Tag, Tag.id == SET.tag_id)
-            .where(SE.clip_annotation_id.in_(ca_ids), Tag.key == SPECIES_KEY)
-        )).all():
+        for ca, value in (
+            await session.execute(
+                select(SE.clip_annotation_id, Tag.value)
+                .join(SET, SET.sound_event_annotation_id == SE.id)
+                .join(Tag, Tag.id == SET.tag_id)
+                .where(
+                    SE.clip_annotation_id.in_(ca_ids), Tag.key == SPECIES_KEY
+                )
+            )
+        ).all():
             if value not in labels.setdefault(ca, []):
                 labels[ca].append(value)
-        notes = dict((await session.execute(
-            select(CN.clip_annotation_id, func.count(CN.note_id))
-            .where(CN.clip_annotation_id.in_(ca_ids)).group_by(CN.clip_annotation_id)
-        )).all())
+        notes = dict(
+            (
+                await session.execute(
+                    select(CN.clip_annotation_id, func.count(CN.note_id))
+                    .where(CN.clip_annotation_id.in_(ca_ids))
+                    .group_by(CN.clip_annotation_id)
+                )
+            ).all()
+        )
         out = [
-            MyAnswer(task_uuid=uuid, answered_on=latest.get(ca, done_on), label=labels.get(ca, []),
-                     answer=mine.get(ca, {}).get(ANSWER_KEY), reason=mine.get(ca, {}).get(REASON_KEY),
-                     true_species=mine.get(ca, {}).get(TRUE_SPECIES_KEY), notes=notes.get(ca, 0))
+            MyAnswer(
+                task_uuid=uuid,
+                answered_on=latest.get(ca, done_on),
+                label=labels.get(ca, []),
+                answer=mine.get(ca, {}).get(ANSWER_KEY),
+                reason=mine.get(ca, {}).get(REASON_KEY),
+                true_species=mine.get(ca, {}).get(TRUE_SPECIES_KEY),
+                notes=notes.get(ca, 0),
+            )
             for uuid, ca, done_on in rows
         ]
         out.sort(key=lambda a: _naive_utc(a.answered_on), reverse=True)
@@ -408,7 +484,9 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         """RIMBA: admin report of a project (strata, answers, notes, annotators)."""
         if not user.is_superuser:
             raise HTTPException(403, "Hanya admin.")
-        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        project = await api.annotation_projects.get(
+            session, annotation_project_uuid
+        )
         rows, notes = await report.task_rows(session, project.id)
         return report.build_report(rows, notes)
 
@@ -421,14 +499,19 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         """RIMBA: one row per task with the blind strata and the answer (admin)."""
         if not user.is_superuser:
             raise HTTPException(403, "Hanya admin.")
-        project = await api.annotation_projects.get(session, annotation_project_uuid)
+        project = await api.annotation_projects.get(
+            session, annotation_project_uuid
+        )
         rows, _ = await report.task_rows(session, project.id)
-        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M")
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime(
+            "%Y%m%d_%H%M"
+        )
         return Response(
             content="\ufeff" + report.rows_csv(rows),
             media_type="text/csv; charset=utf-8",
-            headers={"Content-Disposition":
-                     f'attachment; filename="rimba_laporan_{project.uuid}_{stamp}.csv"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="rimba_laporan_{project.uuid}_{stamp}.csv"'
+            },
         )
 
     @annotation_tasks_router.get("/recent/", response_model=Recent)
@@ -446,17 +529,27 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         (REASON_VALUES, NOT_SPECIES_VALUES) are left out: they have buttons.
         """
         if key not in (REASON_KEY, TRUE_SPECIES_KEY):
-            raise HTTPException(422, f"key must be {REASON_KEY} or {TRUE_SPECIES_KEY}")
+            raise HTTPException(
+                422, f"key must be {REASON_KEY} or {TRUE_SPECIES_KEY}"
+            )
         fixed = set(REASON_VALUES if key == REASON_KEY else NOT_SPECIES_VALUES)
-        T, CT, Tag = models.AnnotationTask, models.ClipAnnotationTag, models.Tag
-        project = await api.annotation_projects.get(session, annotation_project_uuid)
-        rows = (await session.execute(
-            select(Tag.value, CT.created_by_id)
-            .join(CT, CT.tag_id == Tag.id)
-            .join(T, T.clip_annotation_id == CT.clip_annotation_id)
-            .where(T.annotation_project_id == project.id, Tag.key == key)
-            .order_by(CT.created_on.desc(), CT.id.desc())
-        )).all()
+        T, CT, Tag = (
+            models.AnnotationTask,
+            models.ClipAnnotationTag,
+            models.Tag,
+        )
+        project = await api.annotation_projects.get(
+            session, annotation_project_uuid
+        )
+        rows = (
+            await session.execute(
+                select(Tag.value, CT.created_by_id)
+                .join(CT, CT.tag_id == Tag.id)
+                .join(T, T.clip_annotation_id == CT.clip_annotation_id)
+                .where(T.annotation_project_id == project.id, Tag.key == key)
+                .order_by(CT.created_on.desc(), CT.id.desc())
+            )
+        ).all()
         mine: list[str] = []
         team: dict[str, int] = {}
         for value, by in rows:
@@ -467,10 +560,14 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                     mine.append(value)
             else:
                 team[value] = team.get(value, 0) + 1
-        others = sorted((v for v in team if v not in mine), key=lambda v: -team[v])
+        others = sorted(
+            (v for v in team if v not in mine), key=lambda v: -team[v]
+        )
         return Recent(mine=mine[:20], team=others[:50])
 
-    @annotation_tasks_router.post("/answer/", response_model=schemas.AnnotationTask)
+    @annotation_tasks_router.post(
+        "/answer/", response_model=schemas.AnnotationTask
+    )
     async def answer_task(
         session: Session,
         annotation_task_uuid: UUID,
@@ -479,6 +576,7 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         reason: str | None = None,
         true_species: str | None = None,
         listen_band: str | None = None,
+        listen_time: str | None = None,
     ):
         """RIMBA: store the annotator's answer and mark the clip done.
 
@@ -489,8 +587,9 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         Only the annotator who holds the clip (latest "assigned" badge, lease not
         taken over) or who already answered it may answer; otherwise 409, so a
         clip that went back to the queue cannot be answered twice.
-        listen_band ("<low>-<high>", Hz) is the band of the last filtered "Dengar
-        pilihan" playback, stored as FILTER_KEY; without it the stored band stays.
+        listen_band ("<low>-<high>", Hz) and listen_time ("<start>-<end>", s) are
+        the box of the last filtered "Dengar pilihan" playback, stored together as
+        FILTER_KEY; without them the stored box stays.
         """
         if value not in ANSWER_VALUES:
             raise HTTPException(422, f"value must be one of {ANSWER_VALUES}")
@@ -502,39 +601,79 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             raise HTTPException(422, "true_species is required for 'tidak'")
         for text in (reason, true_species):
             if text is not None and len(text) > FREE_TEXT_MAX:
-                raise HTTPException(422, f"text longer than {FREE_TEXT_MAX} characters")
+                raise HTTPException(
+                    422, f"text longer than {FREE_TEXT_MAX} characters"
+                )
         band = None
         if listen_band is not None:
             m = LISTEN_BAND.match(listen_band.strip())
             if m is None or int(m[1]) >= int(m[2]):
-                raise HTTPException(422, "listen_band must be '<low>-<high>' in Hz, low < high")
+                raise HTTPException(
+                    422, "listen_band must be '<low>-<high>' in Hz, low < high"
+                )
             band = f"{int(m[1])}-{int(m[2])} Hz"
+        if listen_time is not None:
+            m = LISTEN_TIME.match(listen_time.strip())
+            if band is None or m is None or float(m[1]) >= float(m[2]):
+                raise HTTPException(
+                    422,
+                    "listen_time must be '<start>-<end>' in s, start < end, with listen_band",
+                )
+            band += f"; {float(m[1]):.2f}-{float(m[2]):.2f} s"
         B = models.AnnotationStatusBadge
         async with CLAIM_LOCK:
             api.annotation_tasks._cache.clear()
-            task = await api.annotation_tasks.get(session, annotation_task_uuid)
-            rows = (await session.execute(
-                select(B.user_id, B.state, B.created_on).where(B.annotation_task_id == task.id)
-            )).all()
-            done_by = {u for u, st, _ in rows if st == AnnotationState.completed}
-            held = [(c, u) for u, st, c in rows if st == AnnotationState.assigned]
+            task = await api.annotation_tasks.get(
+                session, annotation_task_uuid
+            )
+            rows = (
+                await session.execute(
+                    select(B.user_id, B.state, B.created_on).where(
+                        B.annotation_task_id == task.id
+                    )
+                )
+            ).all()
+            done_by = {
+                u for u, st, _ in rows if st == AnnotationState.completed
+            }
+            held = [
+                (c, u) for u, st, c in rows if st == AnnotationState.assigned
+            ]
             holder = max(held, key=lambda x: x[0])[1] if held else None
             if user.id not in done_by and (done_by or holder != user.id):
-                raise HTTPException(409, "Klip ini sudah dialihkan ke anotator lain.")
-            clip_annotation = await api.annotation_tasks.get_clip_annotation(session, task)
-            wanted = {ANSWER_KEY: value, REASON_KEY: reason, TRUE_SPECIES_KEY: true_species}
+                raise HTTPException(
+                    409, "Klip ini sudah dialihkan ke anotator lain."
+                )
+            clip_annotation = await api.annotation_tasks.get_clip_annotation(
+                session, task
+            )
+            wanted = {
+                ANSWER_KEY: value,
+                REASON_KEY: reason,
+                TRUE_SPECIES_KEY: true_species,
+            }
             if band is not None:
                 wanted[FILTER_KEY] = band
             for old in list(clip_annotation.tags):
                 if old.key in wanted and old.value != wanted[old.key]:
-                    clip_annotation = await api.clip_annotations.remove_tag(session, clip_annotation, old)
+                    clip_annotation = await api.clip_annotations.remove_tag(
+                        session, clip_annotation, old
+                    )
             for key, val in wanted.items():
-                if val is not None and not any(t.key == key and t.value == val for t in clip_annotation.tags):
-                    tag = await api.tags.get_or_create(session, key=key, value=val)
-                    clip_annotation = await api.clip_annotations.add_tag(session, clip_annotation, tag, user)
+                if val is not None and not any(
+                    t.key == key and t.value == val
+                    for t in clip_annotation.tags
+                ):
+                    tag = await api.tags.get_or_create(
+                        session, key=key, value=val
+                    )
+                    clip_annotation = await api.clip_annotations.add_tag(
+                        session, clip_annotation, tag, user
+                    )
             if user.id not in done_by:
                 task = await api.annotation_tasks.add_status_badge(
-                    session, task, AnnotationState.completed, user)
+                    session, task, AnnotationState.completed, user
+                )
             await session.commit()
             return task
 
@@ -552,40 +691,85 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         """
         T, B = models.AnnotationTask, models.AnnotationStatusBadge
         async with CLAIM_LOCK:
-            project = await api.annotation_projects.get(session, annotation_project_uuid)
-            ids = (await session.scalars(
-                select(T.id).where(T.annotation_project_id == project.id).order_by(T.id)
-            )).all()
-            in_project = select(T.id).where(T.annotation_project_id == project.id)
-            rows = (await session.execute(
-                select(B.annotation_task_id, B.user_id, B.state, B.created_on)
-                .where(B.annotation_task_id.in_(in_project))
-            )).all()
+            project = await api.annotation_projects.get(
+                session, annotation_project_uuid
+            )
+            ids = (
+                await session.scalars(
+                    select(T.id)
+                    .where(T.annotation_project_id == project.id)
+                    .order_by(T.id)
+                )
+            ).all()
+            in_project = select(T.id).where(
+                T.annotation_project_id == project.id
+            )
+            rows = (
+                await session.execute(
+                    select(
+                        B.annotation_task_id, B.user_id, B.state, B.created_on
+                    ).where(B.annotation_task_id.in_(in_project))
+                )
+            ).all()
             completed, mine_done, holder = set(), 0, {}
             for task_id, user_id, state, created_on in rows:
                 if state == AnnotationState.completed:
                     completed.add(task_id)
                     mine_done += user_id == user.id
                 elif state == AnnotationState.assigned:
-                    if task_id not in holder or created_on > holder[task_id][1]:
+                    if (
+                        task_id not in holder
+                        or created_on > holder[task_id][1]
+                    ):
                         holder[task_id] = (user_id, created_on)
             open_ids = [i for i in ids if i not in completed]
-            now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-            pick = next((i for i in open_ids if i in holder and holder[i][0] == user.id), None)
+            now = datetime.datetime.now(datetime.timezone.utc).replace(
+                tzinfo=None
+            )
+            pick = next(
+                (
+                    i
+                    for i in open_ids
+                    if i in holder and holder[i][0] == user.id
+                ),
+                None,
+            )
             if pick is None:
-                pick = next((i for i in open_ids if i not in holder
-                             or _naive_utc(holder[i][1]) < now - LEASE), None)
+                pick = next(
+                    (
+                        i
+                        for i in open_ids
+                        if i not in holder
+                        or _naive_utc(holder[i][1]) < now - LEASE
+                    ),
+                    None,
+                )
             task = None
             if pick is not None:
                 # (re)start my lease: one assigned badge per user and task
-                await session.execute(delete(B).where(
-                    B.annotation_task_id == pick, B.user_id == user.id,
-                    B.state == AnnotationState.assigned))
-                session.add(B(state=AnnotationState.assigned, annotation_task_id=pick, user_id=user.id))
+                await session.execute(
+                    delete(B).where(
+                        B.annotation_task_id == pick,
+                        B.user_id == user.id,
+                        B.state == AnnotationState.assigned,
+                    )
+                )
+                session.add(
+                    B(
+                        state=AnnotationState.assigned,
+                        annotation_task_id=pick,
+                        user_id=user.id,
+                    )
+                )
                 await session.commit()
                 api.annotation_tasks._cache.clear()
                 uuid = await session.scalar(select(T.uuid).where(T.id == pick))
                 task = await api.annotation_tasks.get(session, uuid)
-            return Claim(task=task, done_by_me=mine_done, remaining=len(open_ids), total=len(ids))
+            return Claim(
+                task=task,
+                done_by_me=mine_done,
+                remaining=len(open_ids),
+                total=len(ids),
+            )
 
     return annotation_tasks_router

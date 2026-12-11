@@ -271,7 +271,12 @@ export function registerAnnotationTasksAPI(
   async function answer(
     annotationTask: types.AnnotationTask,
     value: string,
-    opts: { reason?: string; trueSpecies?: string; listenBand?: string } = {},
+    opts: {
+      reason?: string;
+      trueSpecies?: string;
+      listenBand?: string;
+      listenTime?: string;
+    } = {},
   ): Promise<types.AnnotationTask> {
     const response = await instance.post(
       endpoints.answer,
@@ -282,9 +287,11 @@ export function registerAnnotationTasksAPI(
           value,
           reason: opts.reason,
           true_species: opts.trueSpecies,
-          // RIMBA: band ("<low>-<high>" Hz) of the last filtered "Dengar
-          // pilihan" playback of this clip, kept for the admin report
+          // RIMBA: box of the last filtered "Dengar pilihan" playback of this
+          // clip, band ("<low>-<high>" Hz) and time span ("<start>-<end>" s),
+          // kept for the admin report
           listen_band: opts.listenBand,
+          listen_time: opts.listenTime,
         },
       },
     );

@@ -1,11 +1,12 @@
 /* RIMBA: guided practice for "Dengar pilihan" (listening selection).
  *
  * Shown once per account by FeatureIntroGate. The annotator works through a
- * made-up clip (demoClip.ts) with the same controls and keys as the real
- * annotation page: listen to the whole clip, press F and drag a box around a
- * bird phrase below the insect drone, compare the filtered selection with the
+ * real Way Canguk clip (demoClip.ts) with the same controls and keys as the
+ * real annotation page: listen to the whole clip, press F and drag a box
+ * around the bird's note series below the insect drone, compare the filtered selection with the
  * full clip, then remove the box with Esc. Nothing is sent to the server
- * until the last step, and then only the fact that the practice was finished.
+ * until the last step, and then only the fact that the practice was finished
+ * (the clip itself is a static file).
  * Playback is filtered in the browser (Web Audio Butterworth, order 10 like
  * the server's zero-phase order-5 filter) and scaled to a -1 dBFS peak. */
 import {
@@ -24,7 +25,6 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -34,14 +34,13 @@ import { locale, t } from "@/lib/i18n";
 import {
   BIRD,
   type Box,
+  CALL,
   DRONE,
   NYQUIST,
-  PHRASES,
-  PHRASE_LEN,
   SECONDS,
   SR,
   boxProblem,
-  makeClip,
+  loadClip,
   peakNormalise,
   spectrogramImage,
 } from "./demoClip";
@@ -51,10 +50,10 @@ const MIN_HZ = 100;
 const ORDER = 10;
 /** Seconds of a playback that count as "listened". */
 const HEARD = 1.5;
-/** Where the example box sits (second phrase). */
+/** Where the example box sits (around the note series). */
 const HINT: Box = {
-  t0: PHRASES[1] - 0.1,
-  t1: PHRASES[1] + PHRASE_LEN + 0.1,
+  t0: CALL.t0 - 0.1,
+  t1: CALL.t1 + 0.1,
   f0: BIRD.low - 300,
   f1: BIRD.high + 400,
 };
@@ -111,7 +110,9 @@ export default function ListenIntro({
   error: string | null;
 }) {
   const [step, setStep] = useState(0);
-  const clip = useMemo(() => makeClip(), []);
+  const [clip, setClip] = useState<Float32Array<ArrayBuffer> | null>(null);
+  const [clipError, setClipError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const ctx = useRef<AudioContext | null>(null);
@@ -133,8 +134,20 @@ export default function ListenIntro({
   const problem = box && !drawing ? boxProblem(box) : null;
 
   useEffect(() => {
+    let live = true;
+    setClipError(false);
+    loadClip().then(
+      (y) => live && setClip(y),
+      () => live && setClipError(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  useEffect(() => {
     const c = canvas.current;
-    if (!c) return;
+    if (!c || !clip) return;
     const img = spectrogramImage(clip);
     c.width = img.width;
     c.height = img.height;
@@ -167,7 +180,7 @@ export default function ListenIntro({
   const play = useCallback(
     async (kind: Kind, b: Box | null = box) => {
       stop();
-      if (kind === "sel" && !b) return;
+      if (!clip || (kind === "sel" && !b)) return;
       const ac = (ctx.current ??= new AudioContext());
       await ac.resume();
       const data = kind === "full" ? clip : await renderSelection(clip, b!);
@@ -328,6 +341,29 @@ export default function ListenIntro({
         style={{ imageRendering: "auto" }}
         aria-label={t("Spektrogram klip latihan")}
       />
+      {!clip && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center gap-3 text-sm text-white/90">
+          {clipError ? (
+            <>
+              {t("Klip latihan gagal dimuat.")}
+              <button
+                type="button"
+                onClick={() => setAttempt((a) => a + 1)}
+                className="rounded-lg bg-white/90 px-3 py-1 font-medium text-stone-800 hover:bg-white"
+              >
+                {t("Coba lagi")}
+              </button>
+            </>
+          ) : (
+            <span className="animate-pulse">{t("Memuat klip latihan…")}</span>
+          )}
+        </div>
+      )}
+      {clip && (
+        <span className="pointer-events-none absolute bottom-1 right-2 rounded bg-black/40 px-1.5 text-[10px] text-white/80">
+          {t("Rekaman asli Way Canguk")}
+        </span>
+      )}
       {/* frequency ticks */}
       <div className="pointer-events-none absolute inset-y-0 left-0 w-full text-[10px] font-medium text-white/70">
         {[2000, 4000, 6000].map((f) => (
@@ -350,27 +386,22 @@ export default function ListenIntro({
           >
             {t("dengung serangga")}
           </div>
-          {PHRASES.map((p, i) => (
-            <div
-              key={p}
-              className={classNames(
-                "absolute rounded-md ring-2 ring-sky-300/80",
-                step === 1 && "animate-pulse",
-              )}
-              style={{
-                left: x(p - 0.05),
-                width: x(PHRASE_LEN + 0.1),
-                top: y(BIRD.high + 150),
-                height: `${(100 * (BIRD.high - BIRD.low + 300)) / NYQUIST}%`,
-              }}
-            >
-              {i === 0 && (
-                <span className="absolute -bottom-6 left-0 whitespace-nowrap rounded-full bg-sky-600/90 px-2 py-0.5 text-[11px] font-semibold text-white shadow">
-                  {t("kicau burung")}
-                </span>
-              )}
-            </div>
-          ))}
+          <div
+            className={classNames(
+              "absolute rounded-md ring-2 ring-sky-300/80",
+              step === 1 && "animate-pulse",
+            )}
+            style={{
+              left: x(CALL.t0 - 0.05),
+              width: x(CALL.t1 - CALL.t0 + 0.1),
+              top: y(BIRD.high + 150),
+              height: `${(100 * (BIRD.high - BIRD.low + 300)) / NYQUIST}%`,
+            }}
+          >
+            <span className="absolute -bottom-6 left-0 whitespace-nowrap rounded-full bg-sky-600/90 px-2 py-0.5 text-[11px] font-semibold text-white shadow">
+              {t("kicau burung")}
+            </span>
+          </div>
         </div>
       )}
       {/* example box while drawing */}
@@ -521,11 +552,11 @@ export default function ListenIntro({
         <Note tone="warn">
           {problem === "drone"
             ? t(
-                "Kotakmu masih mengenai dengung serangga, jadi dengungnya ikut terdengar. Seret ulang dengan batas atas di bawah 4 kHz.",
+                "Kotakmu masih mengenai dengung serangga, jadi dengungnya ikut terdengar. Seret ulang dengan batas atas di bawah 4,5 kHz.",
               )
             : problem === "miss"
               ? t(
-                  "Kotakmu belum mengenai kicau burung (garis menurun di sekitar 2–3 kHz). Tekan Dengar pilihan lalu seret ulang.",
+                  "Kotakmu belum mengenai kicau burung (deretan nada naik di sekitar 2,5–3,5 kHz, detik 1,7–3,8). Tekan Dengar pilihan lalu seret ulang.",
                 )
               : t(
                   "Kotakmu hanya mengenai sebagian kicau. Buat sedikit lebih tinggi supaya seluruh kicau masuk.",
@@ -645,7 +676,7 @@ export default function ListenIntro({
                   "",
                   t("Dengarkan klip latihan sampai habis"),
                   t(
-                    "Tekan Dengar pilihan (F), lalu seret kotak di sekitar satu kicau",
+                    "Tekan Dengar pilihan (F), lalu seret kotak di sekitar deretan kicau",
                   ),
                   t("Bandingkan: putar pilihan, lalu putar klip penuh"),
                   t("Hapus kotak dengan Esc"),
@@ -656,10 +687,10 @@ export default function ListenIntro({
                 [
                   "",
                   t(
-                    "Pita terang di atas 5 kHz (label merah) adalah dengung serangga yang terdengar sepanjang klip. Kicau burung ada di kotak biru, lebih pelan.",
+                    "Pita terang di atas 5 kHz (label merah) adalah dengung serangga yang terdengar sepanjang klip. Kicau burung ada di kotak biru, lebih pelan. Ini rekaman asli dari Way Canguk.",
                   ),
                   t(
-                    "Kicau ada di sekitar 2–3 kHz, dengung di atas 5 kHz. Kotak yang baik mengurung kicau tanpa menyentuh dengung. Di ponsel, seret dengan jari.",
+                    "Kicau ada di sekitar 2,5–3,5 kHz, dengung di atas 5 kHz. Kotak yang baik mengurung kicau tanpa menyentuh dengung. Di ponsel, seret dengan jari.",
                   ),
                   t(
                     "Dengarkan bedanya. Centang Ulang kalau ingin pilihan diputar berulang.",
