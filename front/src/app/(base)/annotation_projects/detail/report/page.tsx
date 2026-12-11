@@ -509,6 +509,85 @@ function Annotators({ r }: { r: Report }) {
   );
 }
 
+/* "3 jam lalu" / "3 hours ago" in the interface language. */
+function ago(iso: string, now: number) {
+  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
+  if (s < 60) return t("baru saja");
+  if (s < 3600) return rtf.format(-Math.floor(s / 60), "minute");
+  if (s < 86400) return rtf.format(-Math.floor(s / 3600), "hour");
+  return rtf.format(-Math.floor(s / 86400), "day");
+}
+
+function Accounts({ r, now }: { r: Report; now: number }) {
+  if (r.accounts.length === 0)
+    return (
+      <p className="text-sm text-stone-500 dark:text-stone-400">
+        {t("Belum ada akun anotator.")}
+      </p>
+    );
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {r.accounts.map((a) => {
+        const age =
+          a.last_seen == null ? null : now - new Date(a.last_seen).getTime();
+        const dot =
+          age == null
+            ? "bg-stone-300 dark:bg-stone-600"
+            : age < 15 * 60_000
+              ? "bg-emerald-500 ring-4 ring-emerald-500/20"
+              : age < 24 * 3600_000
+                ? "bg-amber-400"
+                : "bg-stone-400 dark:bg-stone-500";
+        return (
+          <li
+            key={a.username}
+            className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-700 dark:bg-stone-900/40"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
+              <span className="truncate font-semibold text-stone-900 dark:text-stone-100">
+                {a.name || a.username}
+              </span>
+              <span className="truncate text-xs text-stone-500 dark:text-stone-400">
+                @{a.username}
+              </span>
+              {!a.active && (
+                <span className="ml-auto rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-600 dark:bg-stone-700 dark:text-stone-300">
+                  {t("nonaktif")}
+                </span>
+              )}
+            </div>
+            {a.last_seen == null ? (
+              <p className="text-sm text-stone-500 dark:text-stone-400">
+                {t("Belum pernah masuk")}
+              </p>
+            ) : (
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+                <dt className="text-stone-500 dark:text-stone-400">
+                  {t("Aktif terakhir")}
+                </dt>
+                <dd
+                  className="font-medium text-stone-900 dark:text-stone-100"
+                  title={when(a.last_seen)}
+                >
+                  {ago(a.last_seen, now)}
+                </dd>
+                <dt className="text-stone-500 dark:text-stone-400">
+                  {t("Masuk terakhir")}
+                </dt>
+                <dd className="text-stone-700 dark:text-stone-300">
+                  {when(a.last_login)}
+                </dd>
+              </dl>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function Page() {
   const project = useContext(AnnotationProjectContext);
   const isAdmin = useIsAdmin();
@@ -640,6 +719,15 @@ export default function Page() {
         )}
       >
         <Annotators r={r} />
+      </Section>
+
+      <Section
+        title={t("Akses akun")}
+        note={t(
+          "Semua akun anotator, termasuk yang belum menjawab. Aktif terakhir = permintaan terakhir saat masuk (diperbarui paling sering tiap 5 menit); titik hijau = aktif 15 menit terakhir.",
+        )}
+      >
+        <Accounts r={r} now={dataUpdatedAt || Date.now()} />
       </Section>
     </div>
   );

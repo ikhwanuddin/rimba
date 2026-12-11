@@ -668,6 +668,60 @@ const EN: Record<string, string> = {
   Pilih: "Select",
   Bandingkan: "Compare",
   Siap: "Ready",
+  "baru saja": "just now",
+  "Belum ada akun anotator.": "No annotator accounts yet.",
+  nonaktif: "inactive",
+  "Belum pernah masuk": "Never logged in",
+  "Aktif terakhir": "Last active",
+  "Masuk terakhir": "Last login",
+  "Akses akun": "Account access",
+  "Semua akun anotator, termasuk yang belum menjawab. Aktif terakhir = permintaan terakhir saat masuk (diperbarui paling sering tiap 5 menit); titik hijau = aktif 15 menit terakhir.":
+    "All annotator accounts, including those with no answers yet. Last active = last request while logged in (updated at most every 5 minutes); green dot = active in the last 15 minutes.",
+  "Atur pemotongan klip": "Set how clips are cut",
+  Bantuan: "Help",
+  "Belum ada klip": "No clips yet",
+  "Belum ada kumpulan rekaman. Daftarkan dulu folder audio di Kelola → Rekaman audio, lalu kembali ke sini.":
+    "No recording collections yet. Register an audio folder under Manage → Audio recordings first, then come back here.",
+  "Belum ada status untuk klip ini.": "No status for this clip yet.",
+  "Berkas terpilih": "Selected files",
+  "Buka Rekaman audio →": "Open Audio recordings →",
+  "Cari nama kumpulan rekaman…": "Search collection name…",
+  "Contoh: berkas 60 detik": "Example: a 60 s file",
+  Diklaim: "Claimed",
+  "Hapus status": "Remove status",
+  "Klip adalah potongan pendek rekaman yang dinilai anotator. Di sini berkas audio dari satu kumpulan rekaman dipotong jadi klip dan dimasukkan ke antrean proyek ini dalam tiga langkah.":
+    "Clips are short pieces of recordings that annotators judge. Here the audio files of one recording collection are cut into clips and added to this project's queue in three steps.",
+  "Klip yang sudah ada di proyek tidak dimasukkan dua kali. Klip baru langsung masuk antrean anotator.":
+    "Clips already in the project are not added twice. New clips go straight into the annotators' queue.",
+  "Kumpulan rekaman": "Recording collection",
+  "Kumpulan rekaman = folder audio yang sudah didaftarkan di Kelola → Rekaman audio. Klik salah satu.":
+    "A recording collection is an audio folder registered under Manage → Audio recordings. Click one.",
+  "Lewati langkah ini untuk memakai semua berkas. Saringan dan batas jumlah hanya perlu kalau ingin sebagian.":
+    "Skip this step to use every file. Filters and a limit are only needed for a subset.",
+  "Mulai dari langkah 1: pilih kumpulan rekaman.":
+    "Start with step 1: pick a recording collection.",
+  "Panjang klip harus lebih besar dari tumpang tindih.":
+    "Clip length must be larger than the overlap.",
+  "Pilih berkas (opsional)": "Choose files (optional)",
+  "Pilih kumpulan rekaman": "Pick a recording collection",
+  "Pintasan keyboard": "Keyboard shortcuts",
+  "Satu berkas = satu klip utuh.": "One file = one whole clip.",
+  "Tambahkan {n} klip ke proyek": "Add {n} clips to the project",
+  "Tampilkan daftar pintasan ini.": "Show this list of shortcuts.",
+  "Tandai klip selesai": "Mark clip done",
+  "Tandai perlu ditinjau": "Mark as needing review",
+  "Tandai terverifikasi": "Mark as verified",
+  Terverifikasi: "Verified",
+  "Tidak ada yang cocok.": "Nothing matches.",
+  "Tinjau ulang": "Review",
+  Verifikasi: "Verify",
+  "klip akan ditambahkan": "clips will be added",
+  "sisa {n}": "{n} left",
+  "{done}/{total} selesai": "{done}/{total} done",
+  "{n} berkas audio": "{n} audio files",
+  "{n} klip ditambahkan ke proyek": "{n} clips added to the project",
+  "→ {n} klip @ {len} detik": "→ {n} clips of {len} s",
+  Sumber: "Source",
 };
 
 export default EN;

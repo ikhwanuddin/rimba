@@ -136,6 +136,18 @@ export const ReportSchema = z.object({
       filtered: z.number().default(0),
     }),
   ),
+  // RIMBA: non-admin accounts with last login / last access (ISO, UTC)
+  accounts: z
+    .array(
+      z.object({
+        username: z.string(),
+        name: z.string().nullable(),
+        active: z.boolean(),
+        last_login: z.string().nullable(),
+        last_seen: z.string().nullable(),
+      }),
+    )
+    .default([]),
 });
 export type Report = z.infer<typeof ReportSchema>;
 

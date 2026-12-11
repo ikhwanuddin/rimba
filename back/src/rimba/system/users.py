@@ -1,7 +1,9 @@
 """User Management."""
 
+import datetime
 from uuid import UUID
 
+from fastapi import Request, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi_users import BaseUserManager, UUIDIDMixin, exceptions
 from fastapi_users_db_sqlalchemy import SQLAlchemyUserDatabase
@@ -80,6 +82,18 @@ class UserManager(
         super().__init__(*args, **kwargs)
         self.reset_password_token_secret = reset_password_token_secret
         self.verification_token_secret = verification_token_secret
+
+    async def on_after_login(
+        self,
+        user: models.User,
+        request: Request | None = None,
+        response: Response | None = None,
+    ) -> None:
+        """RIMBA: remember the login time, shown to admins in the Report."""
+        now = datetime.datetime.now(datetime.timezone.utc)
+        await self.user_db.update(
+            user, {"last_login_on": now, "last_seen_on": now}
+        )
 
     async def get_by_username(self, username: str) -> models.User:
         """Get a user by username.

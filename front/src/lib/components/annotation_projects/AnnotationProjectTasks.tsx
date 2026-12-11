@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import FilterBar from "@/lib/components/filters/FilterBar";
 import FilterMenu from "@/lib/components/filters/FilterMenu";
 import recordingFilterDefs from "@/lib/components/filters/recordings";
@@ -5,7 +7,7 @@ import * as icons from "@/lib/components/icons";
 import * as inputs from "@/lib/components/inputs";
 import * as ui from "@/lib/components/ui";
 
-import { localized, t } from "@/lib/i18n";
+import { localized, num, t } from "@/lib/i18n";
 import type * as types from "@/lib/types";
 
 export default function AnnotationProjectTasks(props: {
@@ -36,6 +38,7 @@ export default function AnnotationProjectTasks(props: {
   onSetMaxClips?: (maxClips: number) => void;
   DatasetSearch: JSX.Element;
 }) {
+  const ready = props.dataset != null;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -45,38 +48,45 @@ export default function AnnotationProjectTasks(props: {
         </ui.H2>
         <p className="max-w-prose text-sm text-stone-500 dark:text-stone-400">
           {t(
-            "Di sini klip ditambahkan ke proyek anotasi: pilih kumpulan rekaman, saring berkasnya bila perlu, lalu atur cara memotong klip.",
+            "Klip adalah potongan pendek rekaman yang dinilai anotator. Di sini berkas audio dari satu kumpulan rekaman dipotong jadi klip dan dimasukkan ke antrean proyek ini dalam tiga langkah.",
           )}
         </p>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6 min-w-0">
-          <SelectDataset DatasetSearch={props.DatasetSearch} />
-          {props.dataset != null && (
-            <>
-              <SelectRecordings
-                subsample={props.subsampleRecordings}
-                maxRecordings={props.maxRecordings}
-                filter={props.recordingFilter}
-                fixedFilterFields={props.fixedFilterFields}
-                onSetFilterField={props.onSetFilterField}
-                onSetMaxRecordings={props.onSetMaxRecordings}
-                onToggleSubsample={props.onToggleSubsample}
-              />
-              <ExtractClips
-                shouldClip={props.shouldClip}
-                clipLength={props.clipLength}
-                clipOverlap={props.clipOverlap}
-                subsampleClip={props.subsampleClip}
-                maxClipsPerRecording={props.maxClipsPerRecording}
-                onToggleClip={props.onToggleClip}
-                onSetClipLength={props.onSetClipLength}
-                onSetClipOverlap={props.onSetClipOverlap}
-                onSetClipSubsample={props.onSetClipSubsample}
-                onSetMaxClips={props.onSetMaxClips}
-              />
-            </>
-          )}
+          <Step n={1} title={t("Pilih kumpulan rekaman")} done={ready}>
+            <p className="text-sm text-stone-500 dark:text-stone-400">
+              {t(
+                "Kumpulan rekaman = folder audio yang sudah didaftarkan di Kelola → Rekaman audio. Klik salah satu.",
+              )}
+            </p>
+            {props.DatasetSearch}
+          </Step>
+          <Step n={2} title={t("Pilih berkas (opsional)")} disabled={!ready}>
+            <SelectRecordings
+              subsample={props.subsampleRecordings}
+              maxRecordings={props.maxRecordings}
+              filter={props.recordingFilter}
+              fixedFilterFields={props.fixedFilterFields}
+              onSetFilterField={props.onSetFilterField}
+              onSetMaxRecordings={props.onSetMaxRecordings}
+              onToggleSubsample={props.onToggleSubsample}
+            />
+          </Step>
+          <Step n={3} title={t("Atur pemotongan klip")} disabled={!ready}>
+            <ExtractClips
+              shouldClip={props.shouldClip}
+              clipLength={props.clipLength}
+              clipOverlap={props.clipOverlap}
+              subsampleClip={props.subsampleClip}
+              maxClipsPerRecording={props.maxClipsPerRecording}
+              onToggleClip={props.onToggleClip}
+              onSetClipLength={props.onSetClipLength}
+              onSetClipOverlap={props.onSetClipOverlap}
+              onSetClipSubsample={props.onSetClipSubsample}
+              onSetMaxClips={props.onSetMaxClips}
+            />
+          </Step>
         </div>
         <div className="min-w-0">
           <div className="sticky top-8">
@@ -94,17 +104,45 @@ export default function AnnotationProjectTasks(props: {
   );
 }
 
-function SelectDataset({ DatasetSearch }: { DatasetSearch: JSX.Element }) {
+/* RIMBA: numbered step card; later steps stay visible but dimmed until a
+ * collection is picked, so the whole flow is clear from the start. */
+function Step({
+  n,
+  title,
+  done = false,
+  disabled = false,
+  children,
+}: {
+  n: number;
+  title: string;
+  done?: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <ui.Card>
-      <div>
-        <ui.H3 className="text-lg">{t("Pilih rekaman audio")}</ui.H3>
-        <p className="text-stone-500 dark:text-stone-400">
-          {t("Pilih kumpulan rekaman sumber klip.")}
-        </p>
+    <section
+      // React 18 passes inert through only as a string attribute
+      {...((disabled ? { inert: "" } : {}) as Record<string, string>)}
+      className={`flex flex-col gap-4 p-5 bg-white rounded-2xl border shadow-sm border-stone-200 dark:border-stone-700 dark:bg-stone-800 ${
+        disabled ? "opacity-50 pointer-events-none select-none" : ""
+      }`}
+    >
+      <div className="flex gap-3 items-center">
+        <span
+          className={`grid place-items-center w-7 h-7 text-sm font-bold rounded-full shrink-0 ${
+            done
+              ? "bg-emerald-600 text-white"
+              : "bg-stone-100 text-stone-700 dark:bg-stone-700 dark:text-stone-200"
+          }`}
+        >
+          {done ? <icons.CheckIcon className="w-4 h-4 stroke-2" /> : n}
+        </span>
+        <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+          {title}
+        </h3>
       </div>
-      {DatasetSearch}
-    </ui.Card>
+      {children}
+    </section>
   );
 }
 
@@ -129,15 +167,12 @@ function SelectRecordings({
   onSetMaxRecordings?: (maxRecordings: number) => void;
 }) {
   return (
-    <ui.Card>
-      <div>
-        <ui.H3 className="text-lg">{t("Pilih berkas")}</ui.H3>
-        <p className="text-stone-500 dark:text-stone-400">
-          {t(
-            "Pilih berkas yang akan dipotong jadi klip. Bisa disaring dan diambil sebagian.",
-          )}
-        </p>
-      </div>
+    <>
+      <p className="-mt-2 text-sm text-stone-500 dark:text-stone-400">
+        {t(
+          "Lewati langkah ini untuk memakai semua berkas. Saringan dan batas jumlah hanya perlu kalau ingin sebagian.",
+        )}
+      </p>
       <div className="flex flex-col gap-4">
         <inputs.Group
           name="recording-filter"
@@ -190,7 +225,7 @@ function SelectRecordings({
           </div>
         </inputs.Group>
       </div>
-    </ui.Card>
+    </>
   );
 }
 
@@ -218,13 +253,12 @@ function ExtractClips({
   onSetMaxClips?: (maxClips: number) => void;
 }) {
   return (
-    <ui.Card>
-      <div>
-        <ui.H3>{t("Pemotongan klip")}</ui.H3>
-        <p className="text-stone-500 dark:text-stone-400">
-          {t("Atur cara memotong klip dari berkas terpilih.")}
-        </p>
-      </div>
+    <>
+      <ClipPreview
+        shouldClip={shouldClip}
+        clipLength={clipLength}
+        clipOverlap={clipOverlap}
+      />
       <inputs.Group
         name="clip"
         label={t("Potong jadi klip")}
@@ -284,7 +318,63 @@ function ExtractClips({
           </inputs.Group>
         </>
       )}
-    </ui.Card>
+    </>
+  );
+}
+
+/* RIMBA: how one 60 s file would be cut with the current settings. */
+function ClipPreview({
+  shouldClip,
+  clipLength,
+  clipOverlap,
+}: {
+  shouldClip: boolean;
+  clipLength: number;
+  clipOverlap: number;
+}) {
+  const SPAN = 60;
+  const step = clipLength - clipOverlap;
+  const valid = shouldClip && clipLength > 0 && step > 0;
+  const starts: number[] = [];
+  if (valid)
+    for (let s = 0; s + 1e-9 < SPAN && starts.length < 200; s += step)
+      starts.push(s);
+  return (
+    <div className="flex flex-col gap-2 p-3 rounded-xl bg-stone-50 dark:bg-stone-900/50">
+      <span className="text-xs font-semibold tracking-wide uppercase text-stone-500 dark:text-stone-400">
+        {t("Contoh: berkas 60 detik")}
+      </span>
+      <div className="relative h-8 rounded-md bg-stone-200 dark:bg-stone-700">
+        {!shouldClip ? (
+          <div className="absolute inset-0 rounded-md bg-emerald-500/70" />
+        ) : (
+          starts.map((s, i) => (
+            <div
+              key={i}
+              className={`absolute rounded-sm border ${
+                i % 2
+                  ? "top-4 bottom-0.5 bg-sky-500/60 border-sky-600/60"
+                  : "top-0.5 bottom-4 bg-emerald-500/70 border-emerald-600/60"
+              }`}
+              style={{
+                left: `${(100 * s) / SPAN}%`,
+                width: `${(100 * Math.min(clipLength, SPAN - s)) / SPAN}%`,
+              }}
+            />
+          ))
+        )}
+      </div>
+      <span className="text-sm text-stone-700 dark:text-stone-200">
+        {!shouldClip
+          ? t("Satu berkas = satu klip utuh.")
+          : !valid
+            ? t("Panjang klip harus lebih besar dari tumpang tindih.")
+            : t("→ {n} klip @ {len} detik", {
+                n: num(starts.length),
+                len: num(clipLength),
+              })}
+      </span>
+    </div>
   );
 }
 
@@ -302,48 +392,56 @@ function ReviewClips({
   onAdd?: () => void;
 }) {
   return (
-    <ui.Card>
-      <ui.H3>{t("Ringkasan")}</ui.H3>
+    <section className="flex flex-col gap-4 p-5 bg-white rounded-2xl border shadow-sm border-stone-200 dark:border-stone-700 dark:bg-stone-800">
+      <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
+        {t("Ringkasan")}
+      </h3>
       {dataset == null ? (
-        <p className="text-stone-500 dark:text-stone-400">
-          {t("Pilih kumpulan rekaman dulu.")}
+        <p className="text-sm text-stone-500 dark:text-stone-400">
+          {t("Mulai dari langkah 1: pilih kumpulan rekaman.")}
         </p>
       ) : isLoading ? (
         <ui.Loading />
       ) : (
         <>
+          <div className="flex flex-col items-center py-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10">
+            <span className="text-4xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+              {num(numClips)}
+            </span>
+            <span className="text-sm text-emerald-800 dark:text-emerald-200">
+              {t("klip akan ditambahkan")}
+            </span>
+          </div>
           <dl className="text-sm divide-y divide-stone-100 dark:divide-stone-700">
             <div className="flex gap-3 justify-between py-2">
               <dt className="text-stone-500 dark:text-stone-400">
-                {t("Rekaman terpilih:")}
+                {t("Sumber")}
               </dt>
-              <dd className="font-medium text-right break-words min-w-0">
+              <dd className="font-medium text-right break-words min-w-0 text-stone-900 dark:text-stone-100">
                 {localized(dataset.name)}
               </dd>
             </div>
             <div className="flex gap-3 justify-between py-2">
               <dt className="text-stone-500 dark:text-stone-400">
-                {t("Berkas terpilih:")}
+                {t("Berkas terpilih")}
               </dt>
-              <dd className="font-medium tabular-nums">{numRecordings}</dd>
-            </div>
-            <div className="flex gap-3 justify-between py-2">
-              <dt className="text-stone-500 dark:text-stone-400">
-                {t("Klip yang ditambahkan:")}
-              </dt>
-              <dd className="text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                {numClips}
+              <dd className="font-medium tabular-nums text-stone-900 dark:text-stone-100">
+                {num(numRecordings)}
               </dd>
             </div>
           </dl>
-          <p className="text-sm text-stone-500 dark:text-stone-400">
+          <ui.Button onClick={onAdd} disabled={numClips === 0}>
+            {numClips === 0
+              ? t("Belum ada klip")
+              : t("Tambahkan {n} klip ke proyek", { n: num(numClips) })}
+          </ui.Button>
+          <p className="text-xs text-stone-500 dark:text-stone-400">
             {t(
-              "Kalau pilihan sudah pas, klik tombol di bawah untuk menambahkan klip ke proyek.",
+              "Klip yang sudah ada di proyek tidak dimasukkan dua kali. Klip baru langsung masuk antrean anotator.",
             )}
           </p>
-          <ui.Button onClick={onAdd}>{t("Tambahkan klip")}</ui.Button>
         </>
       )}
-    </ui.Card>
+    </section>
   );
 }

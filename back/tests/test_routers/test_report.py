@@ -223,3 +223,33 @@ def test_score_class():
     assert score_class(1.0) == 0.95
     assert score_class(0.09) is None
     assert score_class(None) is None
+
+
+async def test_accounts_last_access(
+    client: TestClient,
+    cookies: dict[str, str],
+    session,
+    annotation_project: schemas.AnnotationProject,
+):
+    await api.users.create(
+        session,
+        username="never",
+        password="password",
+        email="never@rimba.com",
+        is_active=True,
+    )
+    await session.commit()
+    admin = await _admin_cookies(client, session)
+    project = {"annotation_project_uuid": str(annotation_project.uuid)}
+
+    # an ordinary request by the logged-in annotator keeps last access set
+    assert client.get(URL, params=project, cookies=cookies).status_code == 200
+
+    r = client.get(URL + "report/", params=project, cookies=admin)
+    assert r.status_code == 200
+    accounts = {a["username"]: a for a in r.json()["accounts"]}
+    assert "admin" not in accounts  # admins are not listed
+    assert accounts["test"]["last_login"] is not None
+    assert accounts["test"]["last_seen"] >= accounts["test"]["last_login"]
+    assert accounts["never"]["last_login"] is None
+    assert accounts["never"]["last_seen"] is None

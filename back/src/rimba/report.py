@@ -402,6 +402,31 @@ def build_report(rows: list[Row], notes: list[dict]) -> dict:
 CSV_COLUMNS = list(Row.__dataclass_fields__)
 
 
+async def accounts(session: AsyncSession) -> list[dict]:
+    """Non-admin accounts with their last login and last access (ISO, UTC)."""
+    users = (
+        await session.execute(
+            select(models.User)
+            .where(models.User.is_superuser.is_(False))
+            .order_by(models.User.username)
+        )
+    ).scalars()
+
+    def iso(t):
+        return _utc(t).isoformat() if t else None
+
+    return [
+        dict(
+            username=u.username,
+            name=u.name,
+            active=u.is_active,
+            last_login=iso(u.last_login_on),
+            last_seen=iso(u.last_seen_on),
+        )
+        for u in users
+    ]
+
+
 def rows_csv(rows: list[Row]) -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=CSV_COLUMNS)

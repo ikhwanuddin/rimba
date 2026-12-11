@@ -13,11 +13,12 @@ Additional information can be added, such as a full name, email, and
 affiliation. This information is not required.
 """
 
+import datetime
 from typing import TYPE_CHECKING, Optional
 from uuid import UUID, uuid4
 
 import sqlalchemy.orm as orm
-from sqlalchemy import String
+from sqlalchemy import TIMESTAMP, DateTime, String
 
 from rimba.models.base import Base
 
@@ -75,6 +76,18 @@ class User(Base):
 
     is_verified: orm.Mapped[bool] = orm.mapped_column(default=False)
     """Whether the user is verified."""
+
+    last_login_on: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        DateTime().with_variant(TIMESTAMP(timezone=True), "postgresql"),
+        default=None,
+    )
+    """RIMBA: when the user last logged in (UTC)."""
+
+    last_seen_on: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
+        DateTime().with_variant(TIMESTAMP(timezone=True), "postgresql"),
+        default=None,
+    )
+    """RIMBA: last signed-in request (UTC), refreshed at most every few minutes."""
 
     # Back references
 

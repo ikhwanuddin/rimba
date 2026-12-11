@@ -488,7 +488,9 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             session, annotation_project_uuid
         )
         rows, notes = await report.task_rows(session, project.id)
-        return report.build_report(rows, notes)
+        out = report.build_report(rows, notes)
+        out["accounts"] = await report.accounts(session)
+        return out
 
     @annotation_tasks_router.get("/report/csv/")
     async def project_report_csv(

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import DatasetSearch from "@/app/components/datasets/DatasetSearch";
+import DatasetPicker from "@/app/components/datasets/DatasetPicker";
 
 import useAnnotationProject from "@/app/hooks/api/useAnnotationProject";
 
@@ -93,7 +93,7 @@ export default function AnnotationProjectTasks({
       subsampleClip={state.subsampleClips}
       maxClipsPerRecording={state.maxClipsPerRecording}
       DatasetSearch={
-        <DatasetSearch
+        <DatasetPicker
           selected={dataset}
           onSelect={(dataset) => filter.set("dataset", dataset)}
         />

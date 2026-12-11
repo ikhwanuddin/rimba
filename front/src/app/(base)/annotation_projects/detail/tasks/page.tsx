@@ -10,16 +10,23 @@ import AnnotationProjectContext from "@/app/contexts/annotationProject";
 
 import Center from "@/lib/components/layouts/Center";
 
+import { num, t } from "@/lib/i18n";
+
 export default function Page() {
   const project = useContext(AnnotationProjectContext);
   const router = useRouter();
 
-  const onCreateTasks = useCallback(() => {
-    toast.success("Tasks created");
-    router.push(
-      `/annotation_projects/detail/?annotation_project_uuid=${project.uuid}`,
-    );
-  }, [project, router]);
+  const onCreateTasks = useCallback(
+    (tasks?: unknown[]) => {
+      toast.success(
+        t("{n} klip ditambahkan ke proyek", { n: num(tasks?.length ?? 0) }),
+      );
+      router.push(
+        `/annotation_projects/detail/?annotation_project_uuid=${project.uuid}`,
+      );
+    },
+    [project, router],
+  );
 
   if (project == null) return notFound();
 
