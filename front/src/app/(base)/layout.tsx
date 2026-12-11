@@ -73,13 +73,16 @@ function Contents({ children }: { children: ReactNode }) {
   // the login and About pages instead of a footer on every page.
   return (
     <div className="flex flex-col w-full max-w-full min-h-screen">
-      <NavBar user={user} onLogout={handleLogout} />
-      <main className="flex-grow w-full max-w-full h-full overflow-x-clip">
-        {/* annotators see each new feature (twice) before working */}
-        <FeatureIntroGate auto={!user.is_superuser}>
+      {/* annotators see each new feature (twice) before working; the top
+          bar sits inside the gate for its "Fitur baru" button */}
+      <FeatureIntroGate
+        auto={!user.is_superuser}
+        header={<NavBar user={user} onLogout={handleLogout} />}
+      >
+        <main className="flex-grow w-full max-w-full h-full overflow-x-clip">
           {children}
-        </FeatureIntroGate>
-      </main>
+        </main>
+      </FeatureIntroGate>
     </div>
   );
 }

@@ -7,9 +7,11 @@
  * key reaches the annotation page and nothing is saved while practising. The
  * server keeps per account and feature only how often it opened by itself and
  * whether the practice was finished (/api/v1/feature_intros). Anyone can open
- * an introduction again with the "Fitur baru" button on the annotation page or
- * from its Instructions (useFeatureIntro().replay), admins included; replays
- * are not counted.
+ * an introduction again with the "Fitur baru" button in the top bar (on every
+ * page, so also right after closing it on Beranda) or from its Instructions
+ * (useFeatureIntro().replay), admins included; replays are not counted. The
+ * top bar is passed as `header` so it sits inside the context and stays
+ * rendered behind the dialog.
  *
  * A new release with a feature to introduce adds one entry to INTROS; the key
  * must be new, so every account sees it. */
@@ -60,9 +62,11 @@ export function useFeatureIntro() {
 
 export default function FeatureIntroGate({
   auto,
+  header,
   children,
 }: {
   auto: boolean;
+  header?: ReactNode;
   children: ReactNode;
 }) {
   const client = useQueryClient();
@@ -127,19 +131,23 @@ export default function FeatureIntroGate({
     if (isReplay) setReplaying(null);
     else {
       record.mutate({ feature: key, shown: true, finished: false });
-      toast(t("Latihan bisa dibuka lagi lewat tombol Fitur baru."), {
+      toast(t("Latihan bisa dibuka lagi lewat tombol Fitur baru di atas."), {
         id: "intro-closed",
+        // not top-right: there it would cover the button it points to
+        position: "bottom-center",
+        duration: 6000,
       });
     }
   };
 
   // An annotator waits for the list (one small request); if it cannot be
   // loaded the pages open as before rather than locking the account out.
-  if (auto && states.isLoading) return null;
+  const waiting = auto && states.isLoading;
 
   return (
     <Ctx.Provider value={{ replay, fresh }}>
-      {current ? (
+      {header}
+      {waiting ? null : current ? (
         <IntroDialog onClose={close}>
           <current.Component
             key={current.key}
@@ -187,7 +195,7 @@ function IntroDialog({
         <button
           type="button"
           onClick={onClose}
-          title={t("Tutup. Bisa dibuka lagi lewat tombol Fitur baru.")}
+          title={t("Tutup. Bisa dibuka lagi lewat tombol Fitur baru di atas.")}
           className="absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-1 rounded-full bg-black/20 pl-2.5 pr-3 text-sm font-medium text-white backdrop-blur transition hover:bg-black/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <CloseIcon className="h-4 w-4" aria-hidden="true" />

@@ -770,7 +770,7 @@ export default function ListenIntro({
               </li>
               <li>
                 {t(
-                  "• Latihan ini bisa dibuka lagi lewat tombol Fitur baru, dan penjelasannya ada di Petunjuk.",
+                  "• Latihan ini bisa dibuka lagi lewat tombol Fitur baru di atas, dan penjelasannya ada di Petunjuk.",
                 )}
               </li>
             </ul>

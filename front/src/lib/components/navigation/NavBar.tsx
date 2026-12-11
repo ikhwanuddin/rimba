@@ -2,14 +2,21 @@
  * menu. Left: logo, Beranda, and for admins a "Kelola" menu that explains its two
  * parts (audio recordings are the material, annotation projects are the work).
  * Annotators reach their projects from Beranda. About sits next to Beranda;
- * right: language switch and the user menu. */
+ * right: the "Fitur baru" button (opens the newest feature practice again, on
+ * every page), language switch and the user menu. */
 import icon from "@/assets/rimba_icon.svg";
 import { Menu, Transition } from "@headlessui/react";
-import { ChevronDownIcon, UserCircleIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronDownIcon,
+  SparklesIcon,
+  UserCircleIcon,
+} from "@heroicons/react/24/outline";
 import classnames from "classnames";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Fragment } from "react";
+
+import { useFeatureIntro } from "@/app/components/intro/FeatureIntroGate";
 
 import useActiveUser from "@/app/hooks/api/useActiveUser";
 
@@ -24,15 +31,18 @@ function NavLink({
   href,
   label,
   active,
+  className,
 }: {
   href: string;
   label: string;
   active: boolean;
+  className?: string;
 }) {
   return (
     <a
       href={href}
       className={classnames(
+        className,
         "rounded-md px-1.5 py-2 text-sm font-semibold sm:px-3",
         active
           ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100"
@@ -103,6 +113,20 @@ function UserMenu({ user, onLogout }: { user?: User; onLogout?: () => void }) {
               </a>
             )}
           </Menu.Item>
+          <Menu.Item>
+            {({ active }) => (
+              <a
+                href="/about/"
+                className={classnames(
+                  item,
+                  "sm:hidden",
+                  active && "bg-stone-100 dark:bg-stone-700",
+                )}
+              >
+                {t("Tentang")}
+              </a>
+            )}
+          </Menu.Item>
           <ThemeSwitch />
           <div className="my-1 border-t border-stone-200 dark:border-stone-700" />
           <Menu.Item>
@@ -122,6 +146,32 @@ function UserMenu({ user, onLogout }: { user?: User; onLogout?: () => void }) {
         </Menu.Items>
       </Transition>
     </Menu>
+  );
+}
+
+function NewFeatureButton({ className }: { className?: string }) {
+  const intro = useFeatureIntro();
+  return (
+    <button
+      type="button"
+      onClick={() => intro.replay()}
+      title={t("Buka lagi latihan fitur terbaru")}
+      aria-label={t("Fitur baru")}
+      className={classnames(
+        className,
+        "relative h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-2 text-sm font-medium text-amber-900 shadow-sm transition-colors hover:border-amber-500 hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 sm:px-3 dark:border-amber-700/60 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50",
+      )}
+    >
+      <SparklesIcon className="h-4 w-4" aria-hidden="true" />
+      {/* label hidden on a 320 px phone, the bar would overflow */}
+      <span className="hidden sm:inline">{t("Fitur baru")}</span>
+      {intro.fresh && (
+        <span
+          className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-stone-900"
+          aria-label={t("belum dicoba")}
+        />
+      )}
+    </button>
   );
 }
 
@@ -212,10 +262,13 @@ export function NavBar({
           </span>
         </a>
         <NavLink href="/" label={t("Beranda")} active={pathname === "/"} />
+        {/* on a 320 px phone Tentang moves into the user menu, to leave
+            room for the Fitur baru button */}
         <NavLink
           href="/about/"
           label={t("Tentang")}
           active={pathname.startsWith("/about")}
+          className="hidden sm:block"
         />
         {isAdmin && (
           <ManageMenu
@@ -227,6 +280,12 @@ export function NavBar({
           />
         )}
         <div className="ml-auto flex flex-none items-center gap-1 sm:gap-3">
+          {/* admins have Kelola too: on a 320 px phone there is no room */}
+          <NewFeatureButton
+            className={
+              isAdmin ? "hidden min-[360px]:inline-flex" : "inline-flex"
+            }
+          />
           <LanguageSwitch />
           <UserMenu user={user} onLogout={onLogout} />
         </div>

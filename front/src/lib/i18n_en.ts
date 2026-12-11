@@ -653,8 +653,8 @@ const EN: Record<string, string> = {
     "• Your answer is still about the sound in the question box. The Listen to selection box is not saved.",
   "• Pita frekuensi yang terakhir kamu dengar ikut tercatat bersama jawaban.":
     "• The last frequency band you listened to is recorded with the answer.",
-  "• Latihan ini bisa dibuka lagi lewat tombol Fitur baru, dan penjelasannya ada di Petunjuk.":
-    "• You can open this practice again with the New feature button; the explanation is also in Instructions.",
+  "• Latihan ini bisa dibuka lagi lewat tombol Fitur baru di atas, dan penjelasannya ada di Petunjuk.":
+    "• You can open this practice again with the New feature button at the top; the explanation is also in Instructions.",
   "• Penjelasan ini ada lagi di Petunjuk.":
     "• You can find this again in the Instructions.",
   "Gagal menyimpan, coba lagi.": "Could not save, please try again.",
@@ -837,10 +837,10 @@ const EN: Record<string, string> = {
   "Kata sandi tidak boleh sama dengan nama pengguna.":
     "The password cannot be the same as the username.",
   // RIMBA 0.15: test accounts, closable feature introductions
-  "Latihan bisa dibuka lagi lewat tombol Fitur baru.":
-    "You can open the practice again with the New feature button.",
-  "Tutup. Bisa dibuka lagi lewat tombol Fitur baru.":
-    "Close. You can open it again with the New feature button.",
+  "Latihan bisa dibuka lagi lewat tombol Fitur baru di atas.":
+    "You can open the practice again with the New feature button at the top.",
+  "Tutup. Bisa dibuka lagi lewat tombol Fitur baru di atas.":
+    "Close. You can open it again with the New feature button at the top.",
   Tutup: "Close",
   "Buka lagi latihan fitur terbaru": "Open the newest feature practice again",
   "Fitur baru": "New feature",
