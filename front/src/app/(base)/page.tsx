@@ -13,7 +13,7 @@ import api from "@/app/api";
 import UserContext from "@/app/contexts/user";
 
 import type { Progress } from "@/lib/api/annotation_tasks";
-import { locale, localized, t } from "@/lib/i18n";
+import { locale, localized, num, t } from "@/lib/i18n";
 import type { AnnotationProject } from "@/lib/types";
 
 const ANSWERS = [
@@ -62,8 +62,10 @@ function Ring({
         <span className="text-3xl font-bold text-stone-900 dark:text-stone-100">
           {pct}%
         </span>
-        <span className="text-xs text-stone-500 dark:text-stone-400">
-          {answered} / {total} {t(" klip")}
+        <span className="text-center text-[11px] leading-tight text-stone-500 tabular-nums dark:text-stone-400">
+          {num(answered)} / {num(total)}
+          <br />
+          {t("klip")}
         </span>
       </div>
     </div>
@@ -96,7 +98,9 @@ function Stat({
       >
         {label}
       </span>
-      <span className="text-2xl font-bold">{value}</span>
+      <span className="text-2xl font-bold tabular-nums">
+        {typeof value === "number" ? num(value) : value}
+      </span>
       {note && (
         <span
           className={
@@ -151,8 +155,8 @@ function Activity({ p, isAdmin }: { p: Progress; isAdmin: boolean }) {
               />
             </div>
             {n > 0 && (
-              <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-stone-500 opacity-0 group-hover:opacity-100 dark:text-stone-400">
-                {n}
+              <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold text-stone-500 opacity-0 group-hover:opacity-100 dark:text-stone-400">
+                {num(n)}
               </span>
             )}
           </div>
@@ -163,12 +167,17 @@ function Activity({ p, isAdmin }: { p: Progress; isAdmin: boolean }) {
           <span
             key={d}
             className={
-              "flex-1 text-center text-[10px] " +
+              "min-w-0 flex-1 text-center text-[10px] " +
+              // "Hari ini" is wider than a day column on a phone: it ends at
+              // the right edge of the chart and grows to the left
               (i === p.days.length - 1
-                ? "font-bold text-emerald-700 dark:text-emerald-300"
+                ? "flex justify-end whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-300"
                 : "text-stone-500 dark:text-stone-400") +
-              // on a phone only every other day is labelled
-              ((p.days.length - 1 - i) % 2 === 1 ? " invisible sm:visible" : "")
+              // on a phone only every other day is labelled, and the day just
+              // before "Hari ini" is skipped too because that label is wider
+              ((p.days.length - 1 - i) % 2 === 1 || p.days.length - 1 - i === 2
+                ? " invisible sm:visible"
+                : "")
             }
           >
             {i === p.days.length - 1
@@ -212,7 +221,7 @@ function AnswerMix({
             <span className={`h-2.5 w-2.5 rounded-full ${x.dot}`} />
             {t(x.label)}{" "}
             <b className="text-stone-900 dark:text-stone-100">
-              {answers[x.key] ?? 0}
+              {num(answers[x.key] ?? 0)}
             </b>
           </span>
         ))}
@@ -261,7 +270,9 @@ function Annotators({
                   </span>
                 )}
               </span>
-              <span className="shrink-0 font-semibold tabular-nums">{n}</span>
+              <span className="shrink-0 font-semibold tabular-nums">
+                {num(n)}
+              </span>
             </div>
             <div className="h-2.5 w-full rounded-full bg-stone-100 dark:bg-stone-700">
               <div

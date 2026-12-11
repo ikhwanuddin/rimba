@@ -25,6 +25,11 @@ export function locale(): string {
   return lang === "en" ? "en-GB" : "id-ID";
 }
 
+/** A count with the thousands separator of the interface language. */
+export function num(n: number): string {
+  return n.toLocaleString(locale());
+}
+
 /** Translate an Indonesian interface text; {name} placeholders are filled from vars. */
 export function t(
   text: string,
@@ -38,7 +43,9 @@ export function t(
   }
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
-      out = out.replaceAll(`{${k}}`, String(v));
+      // numbers get the thousands separator of the interface language
+      // (1.234 in Indonesian, 1,234 in English)
+      out = out.replaceAll(`{${k}}`, typeof v === "number" ? num(v) : v);
     }
   }
   return out;
@@ -62,11 +69,20 @@ const TAG_VALUES: Record<string, { id: string; en: string }> = {
   "tidak yakin": { id: "tidak yakin", en: "not sure" },
   samar: { id: "samar / jauh", en: "faint / distant" },
   "tumpang tindih": { id: "tumpang tindih", en: "overlapping" },
-  "mirip spesies lain": { id: "mirip spesies lain", en: "similar to another species" },
-  "spesies lain": { id: "spesies lain (di luar daftar)", en: "another species (not in the list)" },
+  "mirip spesies lain": {
+    id: "mirip spesies lain",
+    en: "similar to another species",
+  },
+  "spesies lain": {
+    id: "spesies lain (di luar daftar)",
+    en: "another species (not in the list)",
+  },
   "tidak dikenal": { id: "tidak dikenal", en: "unknown" },
   "bukan burung": { id: "bukan burung", en: "not a bird" },
-  "tidak tahu": { id: "burung, spesies tidak tahu", en: "bird, species unknown" },
+  "tidak tahu": {
+    id: "burung, spesies tidak tahu",
+    en: "bird, species unknown",
+  },
   "tidak ada suara": { id: "tidak ada suara", en: "no sound" },
 };
 

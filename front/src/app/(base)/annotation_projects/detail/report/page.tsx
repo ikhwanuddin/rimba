@@ -16,7 +16,7 @@ import api from "@/app/api";
 import AnnotationProjectContext from "@/app/contexts/annotationProject";
 
 import type { Report } from "@/lib/api/annotation_tasks";
-import { locale, t, tagValue } from "@/lib/i18n";
+import { locale, num, t, tagValue } from "@/lib/i18n";
 
 type Group = { species: string; metode: string };
 
@@ -198,12 +198,12 @@ function Strata({ r }: { r: Report }) {
                         (short ? " underline decoration-dotted" : "")
                       }
                     >
-                      {s.answered}/{s.total}
+                      {num(s.answered)}/{num(s.total)}
                     </td>
                   );
                 })}
                 <td className={td + " text-right font-semibold"}>
-                  {ans}/{tot}
+                  {num(ans)}/{num(tot)}
                 </td>
               </tr>
             );
@@ -259,11 +259,11 @@ function Summary({ r }: { r: Report }) {
                 <GroupName g={s} />
               </td>
               <td className={td + " text-right"}>
-                {s.answered}/{s.total}
+                {num(s.answered)}/{num(s.total)}
               </td>
-              <td className={td + " text-right"}>{s.ya}</td>
-              <td className={td + " text-right"}>{s.tidak}</td>
-              <td className={td + " text-right"}>{s.tidak_yakin}</td>
+              <td className={td + " text-right"}>{num(s.ya)}</td>
+              <td className={td + " text-right"}>{num(s.tidak)}</td>
+              <td className={td + " text-right"}>{num(s.tidak_yakin)}</td>
               <td
                 className={
                   td +
@@ -331,15 +331,19 @@ function Heard({ r }: { r: Report }) {
               <td className={td}>
                 <GroupName g={h} />
               </td>
-              <td className={td + " text-right font-semibold"}>{h.tidak}</td>
+              <td className={td + " text-right font-semibold"}>
+                {num(h.tidak)}
+              </td>
               <td className={td}>
                 {h.other.length === 0
                   ? "–"
-                  : h.other.map(([name, n]) => `${name} (${n})`).join(", ")}
+                  : h.other
+                      .map(([name, n]) => `${name} (${num(n)})`)
+                      .join(", ")}
               </td>
               {FIXED.map((f) => (
                 <td key={f} className={td + " text-right"}>
-                  {h.fixed[f] ?? 0}
+                  {num(h.fixed[f] ?? 0)}
                 </td>
               ))}
             </tr>
@@ -422,7 +426,7 @@ function Notes({ r, project }: { r: Report; project: string }) {
                 key={reason ?? "-"}
                 className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-800/50 dark:text-amber-100"
               >
-                {reason ? tagValue(reason) : "–"} · {n}
+                {reason ? tagValue(reason) : "–"} · {num(n)}
               </span>
             ))}
           </div>
@@ -478,8 +482,8 @@ function Annotators({ r }: { r: Report }) {
             className="border-b border-stone-100 dark:border-stone-700/60"
           >
             <td className={td + " font-medium"}>{a.annotator}</td>
-            <td className={td + " text-right"}>{a.answers}</td>
-            <td className={td + " text-right"}>{a.today}</td>
+            <td className={td + " text-right"}>{num(a.answers)}</td>
+            <td className={td + " text-right"}>{num(a.today)}</td>
             <td className={td + " text-right"}>{fmtPct(a.unsure_pct)}</td>
             <td
               className={td + " text-right"}
@@ -559,15 +563,18 @@ export default function Page() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Stat
           label={t("Terjawab")}
-          value={`${r.answered}/${r.total}`}
+          value={`${num(r.answered)}/${num(r.total)}`}
           note={`${pct}%`}
         />
-        <Stat label={t("Ya")} value={r.answers["ya"] ?? 0} />
-        <Stat label={t("Tidak")} value={r.answers["tidak"] ?? 0} />
-        <Stat label={t("Tidak yakin")} value={r.answers["tidak yakin"] ?? 0} />
+        <Stat label={t("Ya")} value={num(r.answers["ya"] ?? 0)} />
+        <Stat label={t("Tidak")} value={num(r.answers["tidak"] ?? 0)} />
+        <Stat
+          label={t("Tidak yakin")}
+          value={num(r.answers["tidak yakin"] ?? 0)}
+        />
         <Stat
           label={t("Catatan")}
-          value={r.notes.length}
+          value={num(r.notes.length)}
           note={t("laporan bug ada di sini")}
         />
       </div>

@@ -1,6 +1,6 @@
 [project]
 name = "rimba"
-version = "0.12.6"
+version = "0.12.7"
 description = "RIMBA: Rainforest Identification and Monitoring through Bioacoustic Analysis. Bioacoustic annotation built on Whombat."
 authors = [
   { name = "Rifqi Ikhwanuddin" },

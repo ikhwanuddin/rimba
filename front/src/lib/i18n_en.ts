@@ -554,6 +554,7 @@ const EN: Record<string, string> = {
   "Komposisi jawabanmu": "Your answer mix",
   "Lihat dan perbaiki jawabanku →": "See and correct my answers →",
   "{n} masalah": "{n} issue(s)",
+  "{n} catatan": "{n} note(s)",
   "CATATAN DAN MASALAH": "NOTES AND ISSUES",
   "• Kolom catatan ada di bawah klip. Tidak wajib; jawaban Ya / Tidak / Tidak yakin tetap yang utama.":
     "• The notes box is below the clip. It is optional; your Yes / No / Not sure answer is what counts.",

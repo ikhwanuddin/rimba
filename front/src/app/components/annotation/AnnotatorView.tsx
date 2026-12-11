@@ -14,6 +14,7 @@
  * edited and the whole 6 s clip is shown. Species labels carry their scientific
  * name. Metadata, filters, maps and settings are hidden. */
 import {
+  ChatBubbleLeftEllipsisIcon,
   CheckCircleIcon,
   ChevronDownIcon,
   ClipboardDocumentListIcon,
@@ -39,7 +40,7 @@ import SpeciesName from "@/lib/components/SpeciesName";
 import useAnnotationTagPallete from "@/lib/hooks/annotation/useAnnotationTagPalette";
 
 import type { Claim, MyAnswer } from "@/lib/api/annotation_tasks";
-import { locale, localized, t, tagValue } from "@/lib/i18n";
+import { locale, localized, num, t, tagValue } from "@/lib/i18n";
 import {
   WAY_CANGUK,
   commonFromScientific,
@@ -165,7 +166,7 @@ function ToggleButton({
       {label}
       {badge != null ? (
         <span className="min-w-[1.5rem] rounded-full bg-emerald-700 px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums text-white dark:bg-emerald-600">
-          {badge}
+          {num(badge)}
         </span>
       ) : null}
       <ChevronDownIcon
@@ -258,8 +259,8 @@ export default function AnnotatorView({
         stack.push(task);
         return { ...s, stack, pos: stack.length - 1 };
       });
-      setShowMine(false);
-      window.scrollTo({ top: 0 });
+      // the list stays open so the annotator can go through answers one by
+      // one; the clip opens below it and the row is highlighted
     } catch {
       toast.error(t("Gagal membuka klip. Coba lagi."));
     }
@@ -1010,7 +1011,7 @@ function MyAnswers({
                 : "border-stone-300 hover:bg-stone-100 dark:border-stone-600 dark:hover:bg-stone-700",
             )}
           >
-            {t(f.label)} ({count(f.value)})
+            {t(f.label)} ({num(count(f.value))})
           </button>
         ))}
         <span className="text-xs text-stone-500 dark:text-stone-400">
@@ -1022,15 +1023,56 @@ function MyAnswers({
       ) : rows.length === 0 ? (
         <p className="text-sm text-stone-500">{t("Belum ada jawaban.")}</p>
       ) : (
-        <div className="max-h-96 overflow-auto">
-          <table className="w-full text-left text-sm">
+        <div className="max-h-80 overflow-auto sm:max-h-96">
+          {/* phones: one card per answer, nothing squeezed into columns */}
+          <ul className="flex flex-col sm:hidden">
+            {rows.map((r) => (
+              <li key={r.task_uuid}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(r.task_uuid)}
+                  className={classNames(
+                    "flex w-full flex-col gap-0.5 border-t border-stone-100 px-1 py-2 text-left text-sm dark:border-stone-700",
+                    r.task_uuid === current
+                      ? "bg-emerald-50 dark:bg-stone-700"
+                      : "active:bg-emerald-50",
+                  )}
+                >
+                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-stone-500 dark:text-stone-400">
+                    {when(r.answered_on)}
+                    <AnswerText answer={r.answer} />
+                    <NotesCount n={r.notes} />
+                  </span>
+                  <span className="break-words">
+                    <LabelText label={r.label} />
+                  </span>
+                  {(r.true_species || r.reason) && (
+                    <span className="break-words text-stone-600 dark:text-stone-300">
+                      → <Detail r={r} />
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {/* wider screens: a table; time, label, answer and notes take only
+              the width they need, the details column gets the rest */}
+          <table className="hidden w-full text-left text-sm sm:table">
             <thead className="sticky top-0 bg-white text-xs text-stone-500 dark:bg-stone-800 dark:text-stone-400">
               <tr>
-                <th className="py-1 pr-3">{t("Waktu (WIB)")}</th>
-                <th className="py-1 pr-3">{t("Label di kotak")}</th>
-                <th className="py-1 pr-3">{t("Jawaban")}</th>
-                <th className="py-1 pr-3">{t("Keterangan")}</th>
-                <th className="py-1">{t("Catatan")}</th>
+                <th className="w-px whitespace-nowrap py-1 pr-4">
+                  {t("Waktu (WIB)")}
+                </th>
+                <th className="w-px whitespace-nowrap py-1 pr-4">
+                  {t("Label di kotak")}
+                </th>
+                <th className="w-px whitespace-nowrap py-1 pr-4">
+                  {t("Jawaban")}
+                </th>
+                <th className="py-1 pr-4">{t("Keterangan")}</th>
+                <th className="w-px whitespace-nowrap py-1 text-center">
+                  {t("Catatan")}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1039,43 +1081,26 @@ function MyAnswers({
                   key={r.task_uuid}
                   onClick={() => onOpen(r.task_uuid)}
                   className={classNames(
-                    "cursor-pointer border-t border-stone-100 hover:bg-emerald-50 dark:border-stone-700 dark:hover:bg-stone-700",
+                    "cursor-pointer border-t border-stone-100 align-top hover:bg-emerald-50 dark:border-stone-700 dark:hover:bg-stone-700",
                     r.task_uuid === current &&
                       "bg-emerald-50 dark:bg-stone-700",
                   )}
                 >
-                  <td className="whitespace-nowrap py-1 pr-3">
+                  <td className="whitespace-nowrap py-1.5 pr-4 tabular-nums">
                     {when(r.answered_on)}
                   </td>
-                  <td className="py-1 pr-3">
-                    {r.label.map((l, i) => (
-                      <span key={l}>
-                        {i > 0 && " / "}
-                        <SpeciesName value={l} />
-                      </span>
-                    ))}
+                  <td className="whitespace-nowrap py-1.5 pr-4">
+                    <LabelText label={r.label} />
                   </td>
-                  <td
-                    className={classNames(
-                      "py-1 pr-3 font-semibold",
-                      r.answer === "ya" &&
-                        "text-emerald-700 dark:text-emerald-300",
-                      r.answer === "tidak" && "text-red-700 dark:text-red-400",
-                      r.answer === "tidak yakin" && "text-amber-600",
-                    )}
-                  >
-                    {r.answer ? tagValue(r.answer) : "–"}
+                  <td className="whitespace-nowrap py-1.5 pr-4">
+                    <AnswerText answer={r.answer} />
                   </td>
-                  <td className="py-1 pr-3">
-                    {r.true_species ? (
-                      <SpeciesName value={r.true_species} />
-                    ) : r.reason ? (
-                      tagValue(r.reason)
-                    ) : (
-                      ""
-                    )}
+                  <td className="min-w-[12rem] break-words py-1.5 pr-4">
+                    <Detail r={r} />
                   </td>
-                  <td className="py-1">{r.notes > 0 ? r.notes : ""}</td>
+                  <td className="whitespace-nowrap py-1.5 text-center">
+                    <NotesCount n={r.notes} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -1083,6 +1108,53 @@ function MyAnswers({
         </div>
       )}
     </div>
+  );
+}
+
+function LabelText({ label }: { label: string[] }) {
+  return (
+    <>
+      {label.map((l, i) => (
+        <span key={l}>
+          {i > 0 && " / "}
+          <SpeciesName value={l} />
+        </span>
+      ))}
+    </>
+  );
+}
+
+function AnswerText({ answer }: { answer: string | null }) {
+  return (
+    <span
+      className={classNames(
+        "font-semibold",
+        answer === "ya" && "text-emerald-700 dark:text-emerald-300",
+        answer === "tidak" && "text-red-700 dark:text-red-400",
+        answer === "tidak yakin" && "text-amber-600",
+      )}
+    >
+      {answer ? tagValue(answer) : "–"}
+    </span>
+  );
+}
+
+function Detail({ r }: { r: MyAnswer }) {
+  if (r.true_species) return <SpeciesName value={r.true_species} />;
+  if (r.reason) return <>{tagValue(r.reason)}</>;
+  return null;
+}
+
+function NotesCount({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return (
+    <span
+      title={t("{n} catatan", { n })}
+      className="inline-flex items-center gap-0.5 text-stone-600 dark:text-stone-300"
+    >
+      <ChatBubbleLeftEllipsisIcon className="h-4 w-4" aria-hidden="true" />
+      <span className="tabular-nums">{n}</span>
+    </span>
   );
 }
 
