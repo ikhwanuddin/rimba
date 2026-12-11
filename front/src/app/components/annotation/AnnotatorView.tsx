@@ -12,7 +12,9 @@
  * instead (tag "spesies_benar": a species picked or typed, "tidak tahu",
  * "bukan burung" or "tidak ada suara"); the box label itself is never changed. The box (3 s BirdNET window) cannot be
  * edited and the whole 6 s clip is shown. Species labels carry their scientific
- * name. Metadata, filters, maps and settings are hidden. */
+ * name. Metadata, filters, maps and settings are hidden. "Dengar pilihan" plays a
+ * box the annotator drags on the spectrogram, band-passed to its frequencies; the
+ * band of the last such playback goes with the answer (listen_band). */
 import {
   ChatBubbleLeftEllipsisIcon,
   CheckCircleIcon,
@@ -56,6 +58,7 @@ import type {
 
 import ClipAnnotationNotes from "../clip_annotations/ClipAnnotationNotes";
 import ClipAnnotationSpectrogram from "./AnnotationClip";
+import { bandText } from "./ListenSelection";
 
 export const ANSWER_KEY = "jawaban";
 export const SPECIES_KEY = "species";
@@ -203,6 +206,11 @@ export default function AnnotatorView({
       new URLSearchParams(window.location.search).get("mine") === "1",
   );
   const queryClient = useQueryClient();
+  // band of the last filtered "Dengar pilihan" playback, per clip (task uuid)
+  const [listened, setListened] = useState<{
+    task: string;
+    band: string;
+  } | null>(null);
 
   const claimNext = useCallback(async () => {
     setQ((s) => ({ ...s, loading: true }));
@@ -378,6 +386,8 @@ export default function AnnotatorView({
           {annotationProject.annotation_instructions ? (
             <div className="h-2" />
           ) : null}
+          <ListenHelp />
+          <div className="h-2" />
           <NotesHelp />
         </div>
       )}
@@ -408,6 +418,9 @@ export default function AnnotatorView({
             spectrogramSettings={spectrogramSettings}
             tagPalette={tagPalette}
             simple
+            onListen={(b) =>
+              setListened({ task: task.uuid, band: bandText(b) })
+            }
           />
           <AnswerPanel
             key={task.uuid}
@@ -415,6 +428,9 @@ export default function AnnotatorView({
             task={task}
             clipAnnotation={annotations.data}
             answered={answered}
+            listenBand={
+              listened?.task === task.uuid ? listened.band : undefined
+            }
             onDone={(t, first) => {
               // stay on this clip: the annotator moves on with "Next" or →
               replaceTask(t);
@@ -651,6 +667,7 @@ function AnswerPanel({
   task,
   clipAnnotation,
   answered,
+  listenBand,
   onDone,
   onSkip,
 }: {
@@ -659,6 +676,8 @@ function AnswerPanel({
   clipAnnotation: ClipAnnotation;
   /** the clip already has an answer (from this annotator) */
   answered: boolean;
+  /** band ("<low>-<high>" Hz) of the last filtered "Dengar pilihan" playback */
+  listenBand?: string;
   /** first: the clip had no answer before */
   onDone: (task: AnnotationTask, first: boolean) => void;
   onSkip: () => void;
@@ -719,7 +738,10 @@ function AnswerPanel({
       if (busy) return;
       setBusy(true);
       try {
-        const updated = await api.annotationTasks.answer(task, value, opts);
+        const updated = await api.annotationTasks.answer(task, value, {
+          ...opts,
+          listenBand,
+        });
         await refetch();
         setPending(null);
         if (opts.trueSpecies) refetchSpecies();
@@ -751,6 +773,7 @@ function AnswerPanel({
       refetchReasons,
       answered,
       answer,
+      listenBand,
     ],
   );
 
@@ -1161,6 +1184,36 @@ function NotesCount({ n }: { n: number }) {
 /* RIMBA: how clip notes work, shown under every project's own instructions so
  * annotators know when to save a note and when to flag an issue (the admin sees
  * issues in the project's issue list and in the Report). */
+function ListenHelp() {
+  return (
+    <>
+      <p className="font-bold text-emerald-800 dark:text-emerald-300">
+        {t("DENGAR PILIHAN (FILTER)")}
+      </p>
+      <p>
+        {t(
+          "• Kalau ada suara lain yang mengganggu sepanjang klip (misalnya dengung serangga), tekan Dengar pilihan (F) lalu seret kotak di sekitar suara yang diduga burung.",
+        )}
+      </p>
+      <p>
+        {t(
+          "• Bagian di luar kotak digelapkan, dan yang diputar hanya waktu dan frekuensi di dalam kotak. Putar ulang dengan P, hapus dengan Esc. Centang Ulang untuk memutar berulang.",
+        )}
+      </p>
+      <p>
+        {t(
+          "• Ini hanya alat bantu dengar: kotak pertanyaan tidak berubah. Pemakaiannya ikut tercatat bersama jawaban untuk laporan.",
+        )}
+      </p>
+      <p>
+        {t(
+          "• Filter tidak bisa memisahkan suara yang frekuensinya sama dengan serangga. Kalau tetap ragu, pilih Tidak yakin.",
+        )}
+      </p>
+    </>
+  );
+}
+
 function NotesHelp() {
   return (
     <>

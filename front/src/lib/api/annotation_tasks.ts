@@ -67,6 +67,8 @@ export const ReportSchema = z.object({
   unsure_limit: z.number(),
   has_strata: z.boolean(),
   answers: z.record(z.number()),
+  // answers given after a filtered "Dengar pilihan" playback (older servers: none)
+  filtered: z.record(z.number()).default({}),
   strata: z.array(
     z.object({
       species: z.string(),
@@ -88,6 +90,7 @@ export const ReportSchema = z.object({
       unsure_pct: pct,
       unsure_flag: z.boolean(),
       precision: pct,
+      filtered: z.number().default(0),
       sumber: z.record(z.number()),
     }),
   ),
@@ -130,6 +133,7 @@ export const ReportSchema = z.object({
       unsure_pct: pct,
       median_seconds: z.number().nullable(),
       timed: z.number(),
+      filtered: z.number().default(0),
     }),
   ),
 });
@@ -267,7 +271,7 @@ export function registerAnnotationTasksAPI(
   async function answer(
     annotationTask: types.AnnotationTask,
     value: string,
-    opts: { reason?: string; trueSpecies?: string } = {},
+    opts: { reason?: string; trueSpecies?: string; listenBand?: string } = {},
   ): Promise<types.AnnotationTask> {
     const response = await instance.post(
       endpoints.answer,
@@ -278,6 +282,9 @@ export function registerAnnotationTasksAPI(
           value,
           reason: opts.reason,
           true_species: opts.trueSpecies,
+          // RIMBA: band ("<low>-<high>" Hz) of the last filtered "Dengar
+          // pilihan" playback of this clip, kept for the admin report
+          listen_band: opts.listenBand,
         },
       },
     );

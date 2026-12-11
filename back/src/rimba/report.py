@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rimba import models
 
 ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY, SPECIES_KEY = "jawaban", "alasan", "spesies_benar", "species"
+FILTER_KEY = "filter_dengar"  # band of the last "Dengar pilihan" playback, e.g. "1200-3400 Hz"
 ANSWERS = ("ya", "tidak", "tidak yakin")
 NOT_SPECIES = ("tidak tahu", "bukan burung", "tidak ada suara")
 METHODS = {0: "mono", 1: "beam"}
@@ -64,6 +65,7 @@ class Row:
     jawaban: str | None = None
     alasan: str | None = None
     spesies_benar: str | None = None
+    filter_dengar: str | None = None
     catatan: str = ""
     annotator: str | None = None
     waktu: str | None = None
@@ -105,7 +107,7 @@ async def task_rows(session: AsyncSession, project_id: int) -> tuple[list[Row], 
     answer: dict[int, dict[str, str]] = defaultdict(dict)
     for ca_id, key, value in (await session.execute(
         select(CT.clip_annotation_id, Tag.key, Tag.value).join(Tag, Tag.id == CT.tag_id)
-        .where(CT.clip_annotation_id.in_(ca_in), Tag.key.in_((ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY)))
+        .where(CT.clip_annotation_id.in_(ca_in), Tag.key.in_((ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY, FILTER_KEY)))
     )).all():
         answer[ca_id][key] = value
 
@@ -146,7 +148,7 @@ async def task_rows(session: AsyncSession, project_id: int) -> tuple[list[Row], 
                   species=species.get(ca_id, "?"), metode=metode,
                   skor=round(skor, 4) if skor is not None else None, kelas=score_class(skor), sumber=sumber,
                   jawaban=a.get(ANSWER_KEY), alasan=a.get(REASON_KEY), spesies_benar=a.get(TRUE_SPECIES_KEY),
-                  catatan=" | ".join(notes_by_ca.get(ca_id, [])))
+                  filter_dengar=a.get(FILTER_KEY), catatan=" | ".join(notes_by_ca.get(ca_id, [])))
         if task_id in done:
             name, at, user_id = done[task_id]
             row.annotator, row.waktu = name, at.isoformat()
@@ -189,6 +191,7 @@ def build_report(rows: list[Row], notes: list[dict]) -> dict:
             tidak_yakin=unsure, unsure_pct=_pct(unsure, answered_g),
             unsure_flag=bool(answered_g and unsure / answered_g > UNSURE_LIMIT),
             precision=_pct(ya, ya + tidak),
+            filtered=sum(1 for r in g if r.jawaban and r.filter_dengar),
             sumber=dict(Counter(r.sumber for r in g)),
         ))
         said = Counter(r.spesies_benar for r in g if r.jawaban == "tidak" and r.spesies_benar)
@@ -217,12 +220,15 @@ def build_report(rows: list[Row], notes: list[dict]) -> dict:
             unsure_pct=_pct(sum(r.jawaban == "tidak yakin" for r in mine), len(mine)),
             median_seconds=round(statistics.median(secs), 1) if secs else None,
             timed=len(secs),
+            filtered=sum(1 for r in mine if r.filter_dengar),
         ))
 
     return dict(
         total=len(rows), answered=len(answered), classes=CLASSES, per_class=PER_CLASS,
         unsure_limit=UNSURE_LIMIT, has_strata=bool(strata),
         answers={a: sum(r.jawaban == a for r in answered) for a in ANSWERS},
+        # answers given after a filtered "Dengar pilihan" playback, per answer value
+        filtered={a: sum(r.jawaban == a and bool(r.filter_dengar) for r in answered) for a in ANSWERS},
         strata=strata, summary=summary, heard=heard, notes=notes,
         reasons=reasons, reason_counts=reason_counts.most_common(), annotators=annotators,
     )

@@ -2,6 +2,7 @@
 
 import asyncio
 import datetime
+import re
 from typing import Annotated
 from uuid import UUID
 
@@ -48,6 +49,13 @@ ANSWER_VALUES = ("ya", "tidak", "tidak yakin")
 REASON_KEY = "alasan"
 REASON_VALUES = ("samar", "tumpang tindih", "mirip spesies lain")
 TRUE_SPECIES_KEY = "spesies_benar"
+# RIMBA: "Dengar pilihan" (listening selection) plays a box the annotator drew with a
+# band-pass filter. The last band played before answering is kept as a clip tag
+# "filter_dengar" = "<low>-<high> Hz" (admin only), so the paper can report how often
+# the filter was used and compare those answers. Answering again without the filter
+# keeps the band already stored.
+FILTER_KEY = "filter_dengar"
+LISTEN_BAND = re.compile(r"^(\d{1,5})-(\d{1,5})$")
 NOT_SPECIES_VALUES = ("tidak tahu", "bukan burung", "tidak ada suara")
 SPECIES_KEY = "species"
 FREE_TEXT_MAX = 200
@@ -470,6 +478,7 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         user: Annotated[schemas.SimpleUser, Depends(active_user)],
         reason: str | None = None,
         true_species: str | None = None,
+        listen_band: str | None = None,
     ):
         """RIMBA: store the annotator's answer and mark the clip done.
 
@@ -480,6 +489,8 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         Only the annotator who holds the clip (latest "assigned" badge, lease not
         taken over) or who already answered it may answer; otherwise 409, so a
         clip that went back to the queue cannot be answered twice.
+        listen_band ("<low>-<high>", Hz) is the band of the last filtered "Dengar
+        pilihan" playback, stored as FILTER_KEY; without it the stored band stays.
         """
         if value not in ANSWER_VALUES:
             raise HTTPException(422, f"value must be one of {ANSWER_VALUES}")
@@ -492,6 +503,12 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         for text in (reason, true_species):
             if text is not None and len(text) > FREE_TEXT_MAX:
                 raise HTTPException(422, f"text longer than {FREE_TEXT_MAX} characters")
+        band = None
+        if listen_band is not None:
+            m = LISTEN_BAND.match(listen_band.strip())
+            if m is None or int(m[1]) >= int(m[2]):
+                raise HTTPException(422, "listen_band must be '<low>-<high>' in Hz, low < high")
+            band = f"{int(m[1])}-{int(m[2])} Hz"
         B = models.AnnotationStatusBadge
         async with CLAIM_LOCK:
             api.annotation_tasks._cache.clear()
@@ -506,6 +523,8 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                 raise HTTPException(409, "Klip ini sudah dialihkan ke anotator lain.")
             clip_annotation = await api.annotation_tasks.get_clip_annotation(session, task)
             wanted = {ANSWER_KEY: value, REASON_KEY: reason, TRUE_SPECIES_KEY: true_species}
+            if band is not None:
+                wanted[FILTER_KEY] = band
             for old in list(clip_annotation.tags):
                 if old.key in wanted and old.value != wanted[old.key]:
                     clip_annotation = await api.clip_annotations.remove_tag(session, clip_annotation, old)

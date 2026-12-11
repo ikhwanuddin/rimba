@@ -209,3 +209,18 @@ def test_can_stream_a_real_audio_file(data_dir: Path):
     original_data = path.read_bytes()
 
     assert streamed_data == original_data
+
+
+async def test_load_audio_band_pass_normalised(recording, audio_dir: Path):
+    """RIMBA: "Dengar pilihan" plays a band-passed segment scaled to a -1 dBFS peak."""
+    import numpy as np
+
+    from rimba import schemas
+    from rimba.api.audio import load_audio
+
+    params = schemas.AudioParameters(low_freq=1000, high_freq=3000, normalize=True)
+    wave = load_audio(recording, start_time=0, end_time=0.1, audio_dir=audio_dir, audio_parameters=params)
+    assert np.isclose(float(abs(wave).max()), 10 ** (-1 / 20))
+    plain = load_audio(recording, start_time=0, end_time=0.1, audio_dir=audio_dir,
+                       audio_parameters=schemas.AudioParameters(low_freq=1000, high_freq=3000))
+    assert float(abs(plain).max()) < float(abs(wave).max())

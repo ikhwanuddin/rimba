@@ -20,6 +20,9 @@ HEADER_FORMAT = "<4si4s4sihhiihh4si"
 HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
 
 
+PEAK_DBFS_1 = 10 ** (-1 / 20)  # -1 dBFS, peak level after normalising
+
+
 def load_audio(
     recording: schemas.Recording,
     start_time: float | None = None,
@@ -97,6 +100,11 @@ def load_audio(
             high_freq=audio_parameters.high_freq,
             order=audio_parameters.filter_order,
         )
+
+    if audio_parameters.normalize:
+        peak = float(abs(wave).max())
+        if peak > 0:
+            wave = wave * (PEAK_DBFS_1 / peak)
 
     return wave
 

@@ -48,10 +48,13 @@ export function registerAudioAPI({
     recording,
     segment,
     parameters = DEFAULT_AUDIO_SETTINGS,
+    normalize = false,
   }: {
     recording: types.Recording;
     segment?: types.Interval;
     parameters?: types.AudioSettings;
+    /** RIMBA: scale the (filtered) audio to a -1 dBFS peak */
+    normalize?: boolean;
   }) {
     // Validate parameters
     const parsed_params = schemas.AudioSettingsSchema.parse(parameters);
@@ -66,6 +69,7 @@ export function registerAudioAPI({
       start_time: segment?.min,
       end_time: segment?.max,
       ...parsed_params,
+      normalize: normalize ? "true" : undefined,
     };
 
     const params = new URLSearchParams(

@@ -564,6 +564,29 @@ const EN: Record<string, string> = {
     ': something is wrong with the clip itself, for example the audio does not play, the box does not fit the sound, or the species asked about is named wrongly. The note gets a red "issue" label and goes straight to the issue list the admin checks.',
   "• Ragu memilih? Simpan catatan saja. Masalah itu untuk hal yang perlu diperbaiki, bukan untuk ragu soal spesiesnya (pakai Tidak yakin).":
     "• Not sure which to pick? Just save a note. Issues are for things that need fixing, not for doubt about the species (use Not sure for that).",
+  "Dengar pilihan": "Listen to selection",
+  "Seret kotak di spektrogram: hanya waktu dan frekuensi di dalam kotak yang diputar":
+    "Drag a box on the spectrogram: only the time and frequencies inside the box are played",
+  "Seret kotak di sekitar suara yang ingin didengar.":
+    "Drag a box around the sound you want to hear.",
+  Jeda: "Pause",
+  "Putar pilihan": "Play selection",
+  Ulang: "Loop",
+  "Hapus pilihan (Esc)": "Remove selection (Esc)",
+  "Pakai filter": "Filter used",
+  "Jawaban yang diberikan sesudah mendengar pilihan berfilter (Dengar pilihan)":
+    "Answers given after listening to a filtered selection (Listen to selection)",
+  "Ya {ya} · Tidak {tidak} · Tidak yakin {ragu}":
+    "Yes {ya} · No {tidak} · Not sure {ragu}",
+  "DENGAR PILIHAN (FILTER)": "LISTEN TO SELECTION (FILTER)",
+  "• Kalau ada suara lain yang mengganggu sepanjang klip (misalnya dengung serangga), tekan Dengar pilihan (F) lalu seret kotak di sekitar suara yang diduga burung.":
+    "• If another sound gets in the way through the whole clip (an insect drone, for example), press Listen to selection (F) and drag a box around the sound you think is the bird.",
+  "• Bagian di luar kotak digelapkan, dan yang diputar hanya waktu dan frekuensi di dalam kotak. Putar ulang dengan P, hapus dengan Esc. Centang Ulang untuk memutar berulang.":
+    "• Everything outside the box is darkened, and only the time and frequencies inside it are played. Play again with P, remove it with Esc. Tick Loop to keep it playing.",
+  "• Ini hanya alat bantu dengar: kotak pertanyaan tidak berubah. Pemakaiannya ikut tercatat bersama jawaban untuk laporan.":
+    "• It is only a listening aid: the question box does not change. Its use is recorded with the answer for the report.",
+  "• Filter tidak bisa memisahkan suara yang frekuensinya sama dengan serangga. Kalau tetap ragu, pilih Tidak yakin.":
+    "• The filter cannot separate sounds at the same frequency as the insects. If you are still unsure, choose Not sure.",
 };
 
 export default EN;

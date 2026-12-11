@@ -98,7 +98,8 @@ async def test_report(
     r = client.post(URL + "claim/", params=project, cookies=cookies)
     task = r.json()["task"]["uuid"]
     r = client.post(URL + "answer/", params={"annotation_task_uuid": task, "value": "tidak",
-                                             "true_species": "bukan burung"}, cookies=cookies)
+                                             "true_species": "bukan burung",
+                                             "listen_band": "1200-3400"}, cookies=cookies)
     assert r.status_code == 200, r.text
     ca = client.get(URL + "detail/clip_annotation/", params={"annotation_task_uuid": task}, cookies=cookies).json()
     r = client.post("/api/v1/clip_annotations/detail/notes/", params={"clip_annotation_uuid": ca["uuid"]},
@@ -115,6 +116,9 @@ async def test_report(
     assert rep["notes"][0]["message"] == "suara terpotong"
     assert rep["annotators"][0]["annotator"] == "test"
     assert rep["annotators"][0]["median_seconds"] is not None
+    # the answer came after a filtered "Dengar pilihan" playback
+    assert rep["filtered"] == {"ya": 0, "tidak": 1, "tidak yakin": 0}
+    assert s["filtered"] == 1 and rep["annotators"][0]["filtered"] == 1
 
     r = client.get(URL + "report/csv/", params=project, cookies=admin)
     assert r.status_code == 200
@@ -123,6 +127,7 @@ async def test_report(
     row = rows[0]
     assert (row["species"], row["metode"], row["kelas"], row["sumber"]) == ("Great Argus", "beam", "0.4", "2a")
     assert (row["jawaban"], row["spesies_benar"], row["catatan"]) == ("tidak", "bukan burung", "suara terpotong")
+    assert row["filter_dengar"] == "1200-3400 Hz"
 
 
 def test_score_class():

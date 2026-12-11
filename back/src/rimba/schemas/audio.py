@@ -40,3 +40,7 @@ class AudioParameters(
     FilteringParameters,
 ):
     """Parameters for audio loading."""
+
+    normalize: bool = False
+    """RIMBA: scale the (filtered) audio so its peak is -1 dBFS. Used by "Dengar
+    pilihan": a band-pass that removes loud insects leaves a quiet signal."""

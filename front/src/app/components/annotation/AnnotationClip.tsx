@@ -26,6 +26,9 @@ import useClipViewport from "@/lib/hooks/window/useClipViewport";
 import { t } from "@/lib/i18n";
 import type { ClipAnnotation } from "@/lib/types";
 
+import ListenSelection from "./ListenSelection";
+import type { Band } from "./ListenSelection";
+
 export default function ClipAnnotationSpectrogram({
   clipAnnotation,
   spectrogramSettings,
@@ -34,6 +37,7 @@ export default function ClipAnnotationSpectrogram({
   tagPalette,
   height,
   simple = false,
+  onListen,
 }: {
   clipAnnotation: ClipAnnotation;
   spectrogramSettings: ReturnType<typeof useSpectrogramSettings>;
@@ -43,6 +47,8 @@ export default function ClipAnnotationSpectrogram({
   /** RIMBA: annotator view, only player, small box tools and canvas */
   simple?: boolean;
   height?: number;
+  /** RIMBA: a filtered "Dengar pilihan" playback started (annotator view) */
+  onListen?: (band: Band) => void;
 }) {
   const { data = clipAnnotation } = useClipAnnotation({
     uuid: clipAnnotation.uuid,
@@ -82,6 +88,22 @@ export default function ClipAnnotationSpectrogram({
     // RIMBA: the box (3 s BirdNET window) cannot be drawn, moved or deleted here
     editable: !simple,
   });
+
+  const canvas = (
+    <ClipAnnotationCanvas
+      height={height}
+      clipAnnotation={data}
+      audioSettings={audioSettings.settings}
+      spectrogramSettings={spectrogramSettings.settings}
+      spectrogramState={spectrogramState}
+      annotationState={annotationState}
+      recording={data.clip.recording}
+      audio={audio}
+      viewport={viewport}
+      defaultTags={tagPalette.tags}
+      enabled={!simple}
+    />
+  );
 
   return (
     <ClipAnnotationSpectrogramBase
@@ -124,19 +146,18 @@ export default function ClipAnnotationSpectrogram({
         )
       }
       Canvas={
-        <ClipAnnotationCanvas
-          height={height}
-          clipAnnotation={data}
-          audioSettings={audioSettings.settings}
-          spectrogramSettings={spectrogramSettings.settings}
-          spectrogramState={spectrogramState}
-          annotationState={annotationState}
-          recording={data.clip.recording}
-          audio={audio}
-          viewport={viewport}
-          defaultTags={tagPalette.tags}
-          enabled={!simple}
-        />
+        simple ? (
+          <ListenSelection
+            viewport={viewport.viewport}
+            recording={data.clip.recording}
+            audio={audio}
+            onListen={onListen}
+          >
+            {canvas}
+          </ListenSelection>
+        ) : (
+          canvas
+        )
       }
       SelectedSoundEvent={
         simple ? undefined : annotationState.selectedAnnotation != null ? (

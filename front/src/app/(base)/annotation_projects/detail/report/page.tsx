@@ -247,6 +247,14 @@ function Summary({ r }: { r: Report }) {
             <th className={th + " text-right"}>{t("Tidak yakin")}</th>
             <th className={th + " text-right"}>{t("% tidak yakin")}</th>
             <th className={th + " text-right"}>{t("Presisi")}</th>
+            <th
+              className={th + " text-right"}
+              title={t(
+                "Jawaban yang diberikan sesudah mendengar pilihan berfilter (Dengar pilihan)",
+              )}
+            >
+              {t("Pakai filter")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -289,6 +297,7 @@ function Summary({ r }: { r: Report }) {
               <td className={td + " text-right font-semibold"}>
                 {fmtPct(s.precision)}
               </td>
+              <td className={td + " text-right"}>{num(s.filtered)}</td>
             </tr>
           ))}
         </tbody>
@@ -473,6 +482,7 @@ function Annotators({ r }: { r: Report }) {
           <th className={th + " text-right"}>{t("Hari ini")}</th>
           <th className={th + " text-right"}>{t("% tidak yakin")}</th>
           <th className={th + " text-right"}>{t("Median detik per klip")}</th>
+          <th className={th + " text-right"}>{t("Pakai filter")}</th>
         </tr>
       </thead>
       <tbody>
@@ -491,6 +501,7 @@ function Annotators({ r }: { r: Report }) {
             >
               {a.median_seconds == null ? "–" : Math.round(a.median_seconds)}
             </td>
+            <td className={td + " text-right"}>{num(a.filtered)}</td>
           </tr>
         ))}
       </tbody>
@@ -532,6 +543,7 @@ export default function Page() {
     return <p className="text-red-700">{t("Laporan gagal dimuat.")}</p>;
 
   const pct = r.total ? Math.round((100 * r.answered) / r.total) : 0;
+  const filtered = Object.values(r.filtered).reduce((a, b) => a + b, 0);
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -560,7 +572,7 @@ export default function Page() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat
           label={t("Terjawab")}
           value={`${num(r.answered)}/${num(r.total)}`}
@@ -576,6 +588,15 @@ export default function Page() {
           label={t("Catatan")}
           value={num(r.notes.length)}
           note={t("laporan bug ada di sini")}
+        />
+        <Stat
+          label={t("Pakai filter")}
+          value={num(filtered)}
+          note={t("Ya {ya} · Tidak {tidak} · Tidak yakin {ragu}", {
+            ya: r.filtered["ya"] ?? 0,
+            tidak: r.filtered["tidak"] ?? 0,
+            ragu: r.filtered["tidak yakin"] ?? 0,
+          })}
         />
       </div>
 

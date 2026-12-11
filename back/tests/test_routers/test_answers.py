@@ -70,6 +70,28 @@ async def test_answers(
     assert _tags(client, cookies, task) == {("jawaban", "ya")}
 
 
+async def test_listen_band(
+    client: TestClient,
+    cookies: dict[str, str],
+    session,
+    annotation_project: schemas.AnnotationProject,
+    annotation_task: schemas.AnnotationTask,
+):
+    """RIMBA: the band of the last filtered "Dengar pilihan" playback goes with the answer."""
+    project = await _setup(session, annotation_project, annotation_task)
+    task = _claim(client, cookies, project)
+    for bad in ("3400-1200", "1200", "a-b", "1200-1200", "1-123456"):
+        assert _answer(client, cookies, task, value="ya", listen_band=bad).status_code == 422
+    r = _answer(client, cookies, task, value="ya", listen_band="1200-3400")
+    assert r.status_code == 200, r.text
+    assert _tags(client, cookies, task) == {("jawaban", "ya"), ("filter_dengar", "1200-3400 Hz")}
+    # answering again without the filter keeps the band; a new band replaces it
+    assert _answer(client, cookies, task, value="tidak", true_species="tidak tahu").status_code == 200
+    assert ("filter_dengar", "1200-3400 Hz") in _tags(client, cookies, task)
+    assert _answer(client, cookies, task, value="ya", listen_band="500-2000").status_code == 200
+    assert _tags(client, cookies, task) == {("jawaban", "ya"), ("filter_dengar", "500-2000 Hz")}
+
+
 async def test_recent(
     client: TestClient,
     cookies: dict[str, str],
