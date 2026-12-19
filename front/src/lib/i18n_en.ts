@@ -170,6 +170,48 @@ const EN: Record<string, string> = {
     "Clips answered per 2 hours (14 days, WIB)",
   "{day}, {from}–{to}: {n} klip": "{day}, {from}–{to}: {n} clips",
   "{day}: {n} klip": "{day}: {n} clips",
+  "{m} · skor {a}–{b}: {k} dari {n} benar ({p}, 95% CI {lo}–{hi})":
+    "{m} · score {a}–{b}: {k} of {n} correct ({p}, 95% CI {lo}–{hi})",
+  "belum cukup jawaban ({n} dari minimal {m})":
+    "not enough answers yet ({n} of at least {m})",
+  "semua jawaban sama, belum bisa dibuat kurva":
+    "all answers are the same, no curve yet",
+  "jawaban terpisah sempurna oleh skor, kurva tidak stabil":
+    "answers split perfectly by score, the curve is unstable",
+  "peluang benar tidak naik dengan skor":
+    "the chance of being correct does not rise with the score",
+  "sudah ≥ {p} di semua skor": "already ≥ {p} at every score",
+  "tidak tercapai": "not reached",
+  "skor ≥ {s}": "score ≥ {s}",
+  "(di luar skor yang dijawab, maks {s})":
+    "(beyond the answered scores, max {s})",
+  Skor: "Score",
+  "Belum ada jawaban untuk klip sampel musim (2a).":
+    "No answers yet for season-sample clips (2a).",
+  "Peluang benar ≥ {p} mulai:": "Chance of being correct ≥ {p} from:",
+  "Lihat tabel (benar/terjawab per kelas)":
+    "Show table (correct/answered per class)",
+  "95% CI": "95% CI",
+  "Rentang lebih dari ±{w} poin: angka presisi ini belum mantap, tunggu jawaban lebih banyak":
+    "Interval wider than ±{w} points: this precision is not settled yet, wait for more answers",
+  "belum mantap": "not settled",
+  "Dihitung salah": "Counted as wrong",
+  "analisis utama": "main analysis",
+  Dibuang: "Left out",
+  "uji sensitivitas": "sensitivity check",
+  "Jawaban Tidak yakin:": "Not sure answers:",
+  "Berlaku untuk tabel presisi dan kurva di bawah.":
+    "Applies to the precision table and the curves below.",
+  "Presisi = Ya ÷ (Ya + Tidak + Tidak yakin): Tidak yakin dihitung salah.":
+    "Precision = Yes ÷ (Yes + No + Not sure): Not sure counts as wrong.",
+  "Presisi = Ya ÷ (Ya + Tidak): Tidak yakin dibuang.":
+    "Precision = Yes ÷ (Yes + No): Not sure is left out.",
+  "Ini presisi sampel (2a dan 2b digabung, tiap kelas skor berbobot sama), belum presisi seluruh klaim BirdNET. 95% CI = rentang Wilson. Tanda ⚠ = Tidak yakin di atas {p}% (aturan Petry et al. 2026).":
+    "This is the precision of the sample (2a and 2b together, every score class weighted the same), not yet the precision of all BirdNET claims. 95% CI = Wilson interval. ⚠ = Not sure above {p}% (Petry et al. 2026 rule).",
+  "Presisi menurut skor BirdNET": "Precision by BirdNET score",
+  "Hanya klip sampel musim (2a). Titik = bagian jawaban benar per kelas skor 0,05 (arahkan kursor untuk angka dan CI); garis = regresi logistik pada logit skor (Wood & Kahl 2024); garis putus-putus = target. Angka pantauan selama anotasi, bukan hasil akhir.":
+    "Season-sample clips (2a) only. Dots = share of correct answers per 0.05 score class (hover for numbers and CI); line = logistic regression on the logit of the score (Wood & Kahl 2024); dashed line = target. Numbers for monitoring during annotation, not final results.",
+  "Target peluang benar": "Target chance of being correct",
   sedikit: "fewer",
   banyak: "more",
   total: "total",

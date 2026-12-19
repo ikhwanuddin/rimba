@@ -182,6 +182,10 @@ async def test_report(
         s["tidak_yakin"],
     ) == ("Great Argus", "beam", 0, 1, 0)
     assert s["precision"] == 0 and s["unsure_flag"] is False
+    # the precision-by-score chart gets the answered 2a clip with its score
+    [pt] = rep["points"]
+    assert pt[0:2] == ["Great Argus", "beam"] and pt[3:] == [0.4, "tidak"]
+    assert 0.4 <= pt[2] < 0.45
     assert rep["heard"][0]["fixed"]["bukan burung"] == 1
     assert rep["notes"][0]["message"] == "suara terpotong"
     assert rep["annotators"][0]["annotator"] == "test"

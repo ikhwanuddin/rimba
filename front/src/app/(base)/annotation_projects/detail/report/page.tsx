@@ -8,7 +8,11 @@
  * them from the API. */
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useContext, useEffect } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
+
+import PrecisionByScore, {
+  type UnsureMode,
+} from "@/app/components/annotation_projects/PrecisionByScore";
 
 import useIsAdmin from "@/app/hooks/useIsAdmin";
 
@@ -17,6 +21,7 @@ import AnnotationProjectContext from "@/app/contexts/annotationProject";
 
 import type { Report } from "@/lib/api/annotation_tasks";
 import { locale, num, t, tagValue } from "@/lib/i18n";
+import { wilson } from "@/lib/utils/stats";
 import { ago, seenDot, whenWIB as when } from "@/lib/utils/time";
 
 type Group = { species: string; metode: string };
@@ -222,7 +227,19 @@ function Strata({ r }: { r: Report }) {
   );
 }
 
-function Summary({ r }: { r: Report }) {
+/* a precision interval wider than this either side is flagged as not yet
+ * settled (more answers needed before reading it) */
+const WIDE = 0.1;
+
+function precisionOf(
+  s: { ya: number; tidak: number; tidak_yakin: number },
+  mode: UnsureMode,
+) {
+  const n = s.ya + s.tidak + (mode === "salah" ? s.tidak_yakin : 0);
+  return { p: n ? s.ya / n : null, ci: wilson(s.ya, n), n };
+}
+
+function Summary({ r, mode }: { r: Report; mode: UnsureMode }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full">
@@ -235,6 +252,7 @@ function Summary({ r }: { r: Report }) {
             <th className={th + " text-right"}>{t("Tidak yakin")}</th>
             <th className={th + " text-right"}>{t("% tidak yakin")}</th>
             <th className={th + " text-right"}>{t("Presisi")}</th>
+            <th className={th + " text-right"}>{t("95% CI")}</th>
             <th
               className={th + " text-right"}
               title={t(
@@ -282,9 +300,35 @@ function Summary({ r }: { r: Report }) {
                 {fmtPct(s.unsure_pct)}
                 {s.unsure_flag ? " ⚠" : ""}
               </td>
-              <td className={td + " text-right font-semibold"}>
-                {fmtPct(s.precision)}
-              </td>
+              {(() => {
+                const { p, ci } = precisionOf(s, mode);
+                const wide = ci != null && (ci[1] - ci[0]) / 2 > WIDE;
+                return (
+                  <>
+                    <td className={td + " text-right font-semibold"}>
+                      {fmtPct(p)}
+                    </td>
+                    <td
+                      className={td + " whitespace-nowrap text-right"}
+                      title={
+                        wide
+                          ? t(
+                              "Rentang lebih dari ±{w} poin: angka presisi ini belum mantap, tunggu jawaban lebih banyak",
+                              { w: Math.round(100 * WIDE) },
+                            )
+                          : undefined
+                      }
+                    >
+                      {ci ? `${fmtPct(ci[0])}–${fmtPct(ci[1])}` : "–"}
+                      {wide && (
+                        <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                          {t("belum mantap")}
+                        </span>
+                      )}
+                    </td>
+                  </>
+                );
+              })()}
               <td className={td + " text-right"}>{num(s.filtered)}</td>
             </tr>
           ))}
@@ -557,6 +601,52 @@ function Accounts({ r, now }: { r: Report; now: number }) {
   );
 }
 
+const UNSURE_KEY = "rimba-report-unsure";
+
+function UnsureSwitch({
+  mode,
+  setMode,
+}: {
+  mode: UnsureMode;
+  setMode: (m: UnsureMode) => void;
+}) {
+  const options: [UnsureMode, string, string][] = [
+    ["salah", t("Dihitung salah"), t("analisis utama")],
+    ["buang", t("Dibuang"), t("uji sensitivitas")],
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3 shadow-sm dark:border-stone-700 dark:bg-stone-800">
+      <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">
+        {t("Jawaban Tidak yakin:")}
+      </span>
+      <div className="inline-flex rounded-lg bg-stone-100 p-1 dark:bg-stone-900/60">
+        {options.map(([m, label, note]) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setMode(m)}
+            aria-pressed={mode === m}
+            className={
+              "rounded-md px-3 py-1 text-sm " +
+              (mode === m
+                ? "bg-white font-semibold text-stone-900 shadow-sm dark:bg-stone-700 dark:text-stone-100"
+                : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200")
+            }
+          >
+            {label}{" "}
+            <span className="text-xs font-normal text-stone-500 dark:text-stone-400">
+              · {note}
+            </span>
+          </button>
+        ))}
+      </div>
+      <span className="text-xs text-stone-500 dark:text-stone-400">
+        {t("Berlaku untuk tabel presisi dan kurva di bawah.")}
+      </span>
+    </div>
+  );
+}
+
 export default function Page() {
   const project = useContext(AnnotationProjectContext);
   const isAdmin = useIsAdmin();
@@ -583,6 +673,19 @@ export default function Page() {
     enabled: isAdmin,
     refetchInterval: 60_000,
   });
+
+  // how "Not sure" answers count in precision: wrong (main analysis, Petry
+  // et al. 2026) or left out (sensitivity check, Navine et al. 2024); the
+  // choice is remembered on this browser
+  const [mode, setModeState] = useState<UnsureMode>("salah");
+  useEffect(() => {
+    if (localStorage.getItem(UNSURE_KEY) === "buang") setModeState("buang");
+  }, []);
+  const setMode = (m: UnsureMode) => {
+    setModeState(m);
+    localStorage.setItem(UNSURE_KEY, m);
+  };
+  const [target, setTarget] = useState(0.9);
 
   if (!isAdmin) return null;
   if (isLoading)
@@ -658,14 +761,65 @@ export default function Page() {
         <Strata r={r} />
       </Section>
 
+      <UnsureSwitch mode={mode} setMode={setMode} />
+
       <Section
         title={t("Jawaban dan presisi")}
-        note={t(
-          "Presisi = Ya ÷ (Ya + Tidak); Tidak yakin tidak dihitung. Tanda ⚠ = Tidak yakin di atas {p}% (aturan Petry et al. 2026).",
-          { p: Math.round(100 * r.unsure_limit) },
-        )}
+        note={
+          (mode === "salah"
+            ? t(
+                "Presisi = Ya ÷ (Ya + Tidak + Tidak yakin): Tidak yakin dihitung salah.",
+              )
+            : t("Presisi = Ya ÷ (Ya + Tidak): Tidak yakin dibuang.")) +
+          " " +
+          t(
+            "Ini presisi sampel (2a dan 2b digabung, tiap kelas skor berbobot sama), belum presisi seluruh klaim BirdNET. 95% CI = rentang Wilson. Tanda ⚠ = Tidak yakin di atas {p}% (aturan Petry et al. 2026).",
+            { p: Math.round(100 * r.unsure_limit) },
+          )
+        }
       >
-        <Summary r={r} />
+        <Summary r={r} mode={mode} />
+      </Section>
+
+      <Section
+        title={t("Presisi menurut skor BirdNET")}
+        note={
+          <>
+            {t(
+              "Hanya klip sampel musim (2a). Titik = bagian jawaban benar per kelas skor 0,05 (arahkan kursor untuk angka dan CI); garis = regresi logistik pada logit skor (Wood & Kahl 2024); garis putus-putus = target. Angka pantauan selama anotasi, bukan hasil akhir.",
+            )}
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-600 dark:text-stone-300">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-violet-600 dark:bg-violet-500" />
+            mono
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-sky-600 dark:bg-sky-500" />
+            beam
+          </span>
+          <span className="flex items-center gap-1.5">
+            {t("Target peluang benar")}
+            {[0.8, 0.9, 0.95].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setTarget(v)}
+                className={
+                  "rounded-md px-2 py-0.5 font-semibold " +
+                  (target === v
+                    ? "bg-emerald-700 text-white"
+                    : "bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-700 dark:text-stone-200")
+                }
+              >
+                {Math.round(100 * v)}%
+              </button>
+            ))}
+          </span>
+        </div>
+        <PrecisionByScore points={r.points} mode={mode} target={target} />
       </Section>
 
       <Section

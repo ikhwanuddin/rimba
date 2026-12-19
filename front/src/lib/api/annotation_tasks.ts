@@ -127,6 +127,18 @@ export const ReportSchema = z.object({
     }),
   ),
   reason_counts: z.array(z.tuple([z.string().nullable(), z.number()])),
+  // answered season-sample (2a) clips: species, method, score, class, answer
+  points: z
+    .array(
+      z.tuple([
+        z.string(),
+        z.string(),
+        z.number().nullable(),
+        z.number().nullable(),
+        z.string().nullable(),
+      ]),
+    )
+    .default([]),
   annotators: z.array(
     z.object({
       annotator: z.string(),

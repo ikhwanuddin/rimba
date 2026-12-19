@@ -404,6 +404,17 @@ def build_report(rows: list[Row], notes: list[dict]) -> dict:
         reasons=reasons,
         reason_counts=reason_counts.most_common(),
         annotators=annotators,
+        # one answered season-sample (2a) clip per item: species, method,
+        # BirdNET score, score class, answer. The admin page draws precision
+        # against score from these (Wood & Kahl 2024; Tseng et al. 2025);
+        # 2b clips come from another pool (unboxed claims), so they are left out
+        points=[
+            [r.species, r.metode, r.skor, r.kelas, r.jawaban]
+            for r in answered
+            if r.sumber == "2a"
+            and r.skor is not None
+            and r.metode in ("mono", "beam")
+        ],
     )
 
 
