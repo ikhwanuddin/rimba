@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useContext, useEffect, useState } from "react";
 
 import PrecisionByScore, {
+  UnsureDiagnostics,
   type UnsureMode,
 } from "@/app/components/annotation_projects/PrecisionByScore";
 
@@ -820,6 +821,15 @@ export default function Page() {
           </span>
         </div>
         <PrecisionByScore points={r.points} mode={mode} target={target} />
+      </Section>
+
+      <Section
+        title={t("Diagnostik Tidak yakin")}
+        note={t(
+          "Dilaporkan saja, tidak mengubah aturan yang dipakai. Kalau Tidak yakin makin jarang saat skor naik, ia berperilaku seperti klaim salah (mendukung dihitung salah, Petry et al. 2026); kalau datar, ia tidak terkait skor (mendukung dibuang, Navine et al. 2024).",
+        )}
+      >
+        <UnsureDiagnostics points={r.points} reasons={r.reasons} />
       </Section>
 
       <Section

@@ -7,7 +7,7 @@
  * switch says. */
 import { useMemo } from "react";
 
-import { locale, num, t } from "@/lib/i18n";
+import { locale, num, t, tagValue } from "@/lib/i18n";
 import {
   type LogitFit,
   MIN_FIT,
@@ -15,6 +15,7 @@ import {
   fitLogit,
   predict,
   scoreFor,
+  trend,
   wilson,
 } from "@/lib/utils/stats";
 
@@ -94,6 +95,11 @@ const X0 = 0.1,
   X1 = 1;
 const sx = (s: number) => L + ((s - X0) / (X1 - X0)) * (W - L - R);
 const sy = (p: number) => T + (1 - p) * (H - T - B);
+/* fitted lines are drawn over the scored range, up to the middle of the top
+ * class like the dots: on the logit scale a score of 0.99 is far from 0.95, so
+ * drawing to the very top score made the line end in a steep hook */
+const lineLo = (s: { lo: number }) => Math.max(X0, s.lo);
+const lineHi = (s: { hi: number }) => Math.min(0.975, s.hi);
 
 function Chart({ all, target }: { all: Series[]; target: number }) {
   return (
@@ -147,7 +153,7 @@ function Chart({ all, target }: { all: Series[]; target: number }) {
             strokeLinejoin="round"
             className={STROKE[s.method]}
             points={Array.from({ length: 41 }, (_, i) => {
-              const v = s.lo + ((s.hi - s.lo) * i) / 40;
+              const v = lineLo(s) + ((lineHi(s) - lineLo(s)) * i) / 40;
               return `${sx(v).toFixed(1)},${sy(predict(s.fit as LogitFit, v)).toFixed(1)}`;
             }).join(" ")}
           />
@@ -345,6 +351,324 @@ export default function PrecisionByScore({
           </details>
         </figure>
       ))}
+    </div>
+  );
+}
+
+/* ---- Diagnostic: is "Not sure" like a wrong claim or like a coin toss? ----
+ * Share of Not sure answers per 0.05 score class, mono and beam, all species
+ * of the season sample (2a) together, with a logistic fit of Not sure on the
+ * logit of the score. Falling with the score = Not sure behaves like a false
+ * claim (supports counting it as wrong, Petry et al. 2026); flat = no link to
+ * the score (supports leaving it out, Navine et al. 2024). Reported only: it
+ * does not change the rule chosen for the analysis. */
+
+type Reason = { metode: string; alasan: string | null };
+const FIXED_REASONS = ["samar", "tumpang tindih", "mirip spesies lain"];
+
+function unsureSeries(points: Point[], method: Method) {
+  const scores: number[] = [];
+  const unsure: boolean[] = [];
+  const by = new Map<number, Cls>();
+  for (const [, m, skor, kelas, jawaban] of points) {
+    if (m !== method || skor == null || jawaban == null) continue;
+    const u = jawaban === "tidak yakin";
+    scores.push(skor);
+    unsure.push(u);
+    if (kelas != null) {
+      const c = by.get(kelas) ?? { kelas, n: 0, k: 0 };
+      c.n += 1;
+      c.k += u ? 1 : 0;
+      by.set(kelas, c);
+    }
+  }
+  return {
+    method,
+    n: scores.length,
+    k: unsure.filter(Boolean).length,
+    classes: Array.from(by.values()).sort((a, b) => a.kelas - b.kelas),
+    fit: fitLogit(scores, unsure),
+    lo: scores.length ? Math.min(...scores) : 0,
+    hi: scores.length ? Math.max(...scores) : 0,
+  };
+}
+type USeries = ReturnType<typeof unsureSeries>;
+
+function UnsureChart({ all }: { all: USeries[] }) {
+  const peak = Math.max(
+    0.05,
+    ...all.flatMap((s) => s.classes.map((c) => c.k / c.n)),
+  );
+  const top = Math.min(1, Math.ceil(peak / 0.1) * 0.1);
+  const y = (p: number) => T + (1 - p / top) * (H - T - B);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img">
+      {[0, top / 2, top].map((p) => (
+        <g key={p}>
+          <line
+            x1={L}
+            x2={W - R}
+            y1={y(p)}
+            y2={y(p)}
+            className="stroke-stone-200 dark:stroke-stone-700"
+            strokeWidth={1}
+          />
+          <text
+            x={L - 4}
+            y={y(p) + 3}
+            textAnchor="end"
+            className="fill-stone-500 text-[9px] dark:fill-stone-400"
+          >
+            {pct(p)}
+          </text>
+        </g>
+      ))}
+      {[0.1, 0.25, 0.5, 0.75, 1].map((v) => (
+        <text
+          key={v}
+          x={sx(v)}
+          y={H - 6}
+          textAnchor={v === 1 ? "end" : "middle"}
+          className="fill-stone-500 text-[9px] dark:fill-stone-400"
+        >
+          {score2(v)}
+        </text>
+      ))}
+      {all.map((s) =>
+        typeof s.fit === "string" ? null : (
+          <polyline
+            key={s.method}
+            fill="none"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            className={STROKE[s.method]}
+            points={Array.from({ length: 41 }, (_, i) => {
+              const v = lineLo(s) + ((lineHi(s) - lineLo(s)) * i) / 40;
+              const p = Math.min(top, predict(s.fit as LogitFit, v));
+              return `${sx(v).toFixed(1)},${y(p).toFixed(1)}`;
+            }).join(" ")}
+          />
+        ),
+      )}
+      {all.map((s) =>
+        s.classes.map((c) => {
+          const p = c.k / c.n;
+          const ci = wilson(c.k, c.n);
+          const cx = sx(c.kelas + 0.025),
+            cy = y(p);
+          return (
+            <g key={`${s.method}${c.kelas}`}>
+              {s.method === "mono" ? (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={3.5}
+                  className={`${FILL.mono} stroke-white dark:stroke-stone-800`}
+                  strokeWidth={1.5}
+                />
+              ) : (
+                <rect
+                  x={cx - 3.5}
+                  y={cy - 3.5}
+                  width={7}
+                  height={7}
+                  rx={1}
+                  className={`${FILL.beam} stroke-white dark:stroke-stone-800`}
+                  strokeWidth={1.5}
+                />
+              )}
+              <circle cx={cx} cy={cy} r={8} fill="transparent">
+                <title>
+                  {t(
+                    "{m} · skor {a}–{b}: {k} dari {n} Tidak yakin ({p}, 95% CI {lo}–{hi})",
+                    {
+                      m: s.method,
+                      a: score2(c.kelas),
+                      b: score2(c.kelas + 0.05),
+                      k: c.k,
+                      n: c.n,
+                      p: pct(p),
+                      lo: ci ? pct(ci[0]) : "–",
+                      hi: ci ? pct(ci[1]) : "–",
+                    },
+                  )}
+                </title>
+              </circle>
+            </g>
+          );
+        }),
+      )}
+    </svg>
+  );
+}
+
+function TrendLine({ s }: { s: USeries }) {
+  let text: string;
+  if (typeof s.fit === "string") {
+    text = {
+      sedikit: t("belum cukup jawaban ({n} dari minimal {m})", {
+        n: s.n,
+        m: MIN_FIT,
+      }),
+      seragam:
+        s.k === 0 ? t("belum ada Tidak yakin") : t("semua jawaban Tidak yakin"),
+      terpisah: t("jawaban terpisah sempurna oleh skor, kurva tidak stabil"),
+    }[s.fit];
+  } else {
+    const from = predict(s.fit, lineLo(s));
+    const to = predict(s.fit, lineHi(s));
+    const lo = s.fit.b - 1.96 * s.fit.seB,
+      hi = s.fit.b + 1.96 * s.fit.seB;
+    const range = t("model: {a} di skor {s1} → {b} di skor {s2}", {
+      a: pct(from),
+      s1: score2(lineLo(s)),
+      b: pct(to),
+      s2: score2(lineHi(s)),
+    });
+    text =
+      {
+        turun: t(
+          "turun dengan skor: mirip klaim salah, mendukung aturan dihitung salah (Petry)",
+        ),
+        datar: t(
+          "belum terlihat tren dengan skor: condong ke aturan dibuang (Navine), kalau jawaban sudah banyak",
+        ),
+        naik: t(
+          "naik dengan skor: tidak cocok dengan kedua hipotesis, perlu dicek",
+        ),
+      }[trend(s.fit)] +
+      " (" +
+      range +
+      "; " +
+      t("kemiringan logit {b}, 95% CI {lo} s/d {hi}", {
+        b: score2(s.fit.b),
+        lo: score2(lo),
+        hi: score2(hi),
+      }) +
+      ")";
+  }
+  return (
+    <li className="flex items-baseline gap-1.5">
+      <span
+        className={`inline-block h-2 w-2 shrink-0 ${s.method === "mono" ? "rounded-full" : "rounded-[1px]"} ${BG[s.method]}`}
+      />
+      <span className="font-semibold text-stone-700 dark:text-stone-200">
+        {s.method}
+      </span>
+      <span className="text-stone-600 dark:text-stone-300">
+        {s.n > 0 &&
+          t("{p} Tidak yakin dari {n} jawaban;", {
+            p: pct(s.k / s.n),
+            n: num(s.n),
+          })}{" "}
+        {text}
+      </span>
+    </li>
+  );
+}
+
+function ReasonTable({ reasons }: { reasons: Reason[] }) {
+  const label = (a: string | null) =>
+    a == null
+      ? t("tanpa alasan")
+      : FIXED_REASONS.includes(a)
+        ? tagValue(a)
+        : t("diketik sendiri");
+  const rows = [
+    ...FIXED_REASONS.map((a) => label(a)),
+    t("diketik sendiri"),
+    t("tanpa alasan"),
+  ];
+  const count = new Map<string, number>();
+  const total: Record<Method, number> = { mono: 0, beam: 0 };
+  for (const r of reasons) {
+    if (r.metode !== "mono" && r.metode !== "beam") continue;
+    total[r.metode] += 1;
+    const k = `${label(r.alasan)}|${r.metode}`;
+    count.set(k, (count.get(k) ?? 0) + 1);
+  }
+  if (total.mono + total.beam === 0)
+    return (
+      <p className="text-sm text-stone-500 dark:text-stone-400">
+        {t("Belum ada jawaban Tidak yakin.")}
+      </p>
+    );
+  return (
+    <table className="w-full max-w-xl text-sm tabular-nums">
+      <thead>
+        <tr className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
+          <th className="py-1 text-left">{t("Alasan")}</th>
+          {METHODS.map((m) => (
+            <th key={m} className="py-1 text-right">
+              {m} (n={num(total[m])})
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows
+          .filter((row) => METHODS.some((m) => count.get(`${row}|${m}`)))
+          .map((row) => (
+            <tr
+              key={row}
+              className="border-t border-stone-100 text-stone-800 dark:border-stone-700/60 dark:text-stone-200"
+            >
+              <td className="py-1">{row}</td>
+              {METHODS.map((m) => {
+                const c = count.get(`${row}|${m}`) ?? 0;
+                return (
+                  <td key={m} className="py-1 text-right">
+                    {num(c)}{" "}
+                    <span className="text-stone-500 dark:text-stone-400">
+                      ({total[m] ? pct(c / total[m]) : "–"})
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function UnsureDiagnostics({
+  points,
+  reasons,
+}: {
+  points: Point[];
+  reasons: Reason[];
+}) {
+  const all = useMemo(
+    () => METHODS.map((m) => unsureSeries(points, m)),
+    [points],
+  );
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <figure className="flex flex-col gap-2">
+        <figcaption className="text-sm font-semibold text-stone-800 dark:text-stone-100">
+          {t("% Tidak yakin menurut skor (semua spesies, klip 2a)")}
+        </figcaption>
+        <div className="max-w-sm">
+          <UnsureChart all={all} />
+        </div>
+        <ul className="flex flex-col gap-1 text-xs">
+          {all.map((s) => (
+            <TrendLine key={s.method} s={s} />
+          ))}
+        </ul>
+      </figure>
+      <figure className="flex flex-col gap-2">
+        <figcaption className="text-sm font-semibold text-stone-800 dark:text-stone-100">
+          {t("Alasan Tidak yakin per metode (semua klip, 2a dan 2b)")}
+        </figcaption>
+        <ReasonTable reasons={reasons} />
+        <p className="text-xs text-stone-500 dark:text-stone-400">
+          {t(
+            'Porsi "samar / jauh" yang lebih besar di satu metode bisa menandakan suaranya lebih lemah (SNR lebih rendah) di metode itu.',
+          )}
+        </p>
+      </figure>
     </div>
   );
 }

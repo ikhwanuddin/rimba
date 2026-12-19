@@ -1,4 +1,4 @@
-import { fitLogit, predict, scoreFor, wilson } from "@/lib/utils/stats";
+import { fitLogit, predict, scoreFor, trend, wilson } from "@/lib/utils/stats";
 
 // reference values from statsmodels (Logit on logit(score); Wilson interval)
 describe("wilson", () => {
@@ -29,6 +29,8 @@ describe("fitLogit (Wood & Kahl 2024)", () => {
     if (typeof fit === "string") throw new Error(fit);
     expect(fit.a).toBeCloseTo(0.40608, 4);
     expect(fit.b).toBeCloseTo(1.61455, 4);
+    expect(fit.seB).toBeCloseTo(0.65398, 4);
+    expect(trend(fit)).toBe("naik");
     expect(scoreFor(fit, 0.9)).toBeCloseTo(0.75201, 4);
     expect(predict(fit, scoreFor(fit, 0.9) as number)).toBeCloseTo(0.9, 6);
   });

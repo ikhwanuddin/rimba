@@ -27,7 +27,8 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 /* BirdNET scores of exactly 0 or 1 would make the logit infinite */
 const clip = (s: number) => Math.min(0.9999, Math.max(0.0001, s));
 
-export type LogitFit = { a: number; b: number; n: number };
+/* seB = standard error of the slope (from the information matrix) */
+export type LogitFit = { a: number; b: number; n: number; seB: number };
 
 /* Why a fit is missing: too few answers, only one kind of answer, or the
  * answers split perfectly by score (no finite slope). */
@@ -73,7 +74,18 @@ export function fitLogit(
       return "terpisah";
     if (Math.abs(da) < 1e-8 && Math.abs(db) < 1e-8) break;
   }
-  return { a, b, n };
+  let h00 = 0,
+    h01 = 0,
+    h11 = 0;
+  for (let i = 0; i < n; i++) {
+    const p = sigmoid(a + b * x[i]);
+    const w = p * (1 - p);
+    h00 += w;
+    h01 += w * x[i];
+    h11 += w * x[i] * x[i];
+  }
+  const seB = Math.sqrt(h00 / (h00 * h11 - h01 * h01));
+  return { a, b, n, seB };
 }
 
 export function predict(fit: LogitFit, score: number): number {
@@ -85,4 +97,12 @@ export function predict(fit: LogitFit, score: number): number {
 export function scoreFor(fit: LogitFit, target: number): number | "naik" {
   if (fit.b <= 0) return "naik";
   return sigmoid((logit(target) - fit.a) / fit.b);
+}
+
+/* Direction of the slope with its 95% interval: "turun" (falls with the
+ * score), "naik" (rises) or "datar" (the interval includes 0). */
+export function trend(fit: LogitFit): "turun" | "naik" | "datar" {
+  const lo = fit.b - 1.96 * fit.seB,
+    hi = fit.b + 1.96 * fit.seB;
+  return hi < 0 ? "turun" : lo > 0 ? "naik" : "datar";
 }

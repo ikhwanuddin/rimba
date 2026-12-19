@@ -212,6 +212,33 @@ const EN: Record<string, string> = {
   "Hanya klip sampel musim (2a). Titik = bagian jawaban benar per kelas skor 0,05 (arahkan kursor untuk angka dan CI); garis = regresi logistik pada logit skor (Wood & Kahl 2024); garis putus-putus = target. Angka pantauan selama anotasi, bukan hasil akhir.":
     "Season-sample clips (2a) only. Dots = share of correct answers per 0.05 score class (hover for numbers and CI); line = logistic regression on the logit of the score (Wood & Kahl 2024); dashed line = target. Numbers for monitoring during annotation, not final results.",
   "Target peluang benar": "Target chance of being correct",
+  "{m} · skor {a}–{b}: {k} dari {n} Tidak yakin ({p}, 95% CI {lo}–{hi})":
+    "{m} · score {a}–{b}: {k} of {n} not sure ({p}, 95% CI {lo}–{hi})",
+  "belum ada Tidak yakin": "no Not sure answers yet",
+  "semua jawaban Tidak yakin": "every answer is Not sure",
+  "model: {a} di skor {s1} → {b} di skor {s2}":
+    "model: {a} at score {s1} → {b} at score {s2}",
+  "turun dengan skor: mirip klaim salah, mendukung aturan dihitung salah (Petry)":
+    "falls with the score: like a false claim, supports counting it as wrong (Petry)",
+  "belum terlihat tren dengan skor: condong ke aturan dibuang (Navine), kalau jawaban sudah banyak":
+    "no trend with the score yet: leans towards leaving it out (Navine), once there are many answers",
+  "naik dengan skor: tidak cocok dengan kedua hipotesis, perlu dicek":
+    "rises with the score: fits neither hypothesis, needs a look",
+  "kemiringan logit {b}, 95% CI {lo} s/d {hi}":
+    "logit slope {b}, 95% CI {lo} to {hi}",
+  "{p} Tidak yakin dari {n} jawaban;": "{p} not sure of {n} answers;",
+  "tanpa alasan": "no reason",
+  "diketik sendiri": "typed by the annotator",
+  Alasan: "Reason",
+  "% Tidak yakin menurut skor (semua spesies, klip 2a)":
+    "% Not sure by score (all species, 2a clips)",
+  "Alasan Tidak yakin per metode (semua klip, 2a dan 2b)":
+    "Not sure reasons per method (all clips, 2a and 2b)",
+  "Diagnostik Tidak yakin": "Not sure diagnostics",
+  "Dilaporkan saja, tidak mengubah aturan yang dipakai. Kalau Tidak yakin makin jarang saat skor naik, ia berperilaku seperti klaim salah (mendukung dihitung salah, Petry et al. 2026); kalau datar, ia tidak terkait skor (mendukung dibuang, Navine et al. 2024).":
+    "Reported only, it does not change the rule in use. If Not sure gets rarer as the score rises, it behaves like a false claim (supports counting it as wrong, Petry et al. 2026); if flat, it is unrelated to the score (supports leaving it out, Navine et al. 2024).",
+  'Porsi "samar / jauh" yang lebih besar di satu metode bisa menandakan suaranya lebih lemah (SNR lebih rendah) di metode itu.':
+    'A larger share of "faint / distant" in one method can mean the sounds are weaker (lower SNR) in that method.',
   sedikit: "fewer",
   banyak: "more",
   total: "total",
