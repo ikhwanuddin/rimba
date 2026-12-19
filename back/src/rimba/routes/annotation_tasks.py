@@ -94,6 +94,10 @@ class Progress(BaseModel):
     by_day: list[int]
     my_by_day: list[int]
     days: list[str]
+    # RIMBA: the same per two-hour block (WIB), by_slot[day][block], block
+    # 0 = 00.00-02.00 ... 11 = 22.00-24.00 (home page heat map for admins)
+    by_slot: list[list[int]] = []
+    my_by_slot: list[list[int]] = []
     answers: dict[str, int]
     my_answers: dict[str, int]
     # username -> display name, so the dashboard can show people, not logins
@@ -118,6 +122,7 @@ class MyAnswer(BaseModel):
 
 WIB = datetime.timedelta(hours=7)
 DAYS = 14
+SLOTS = 12  # two-hour blocks per day (home page heat map)
 
 
 def _naive_utc(t: datetime.datetime) -> datetime.datetime:
@@ -403,6 +408,8 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         ]
         index = {d: i for i, d in enumerate(days)}
         by_user, by_day, my_by_day, names = {}, [0] * DAYS, [0] * DAYS, {}
+        by_slot = [[0] * SLOTS for _ in range(DAYS)]
+        my_by_slot = [[0] * SLOTS for _ in range(DAYS)]
         # every active annotator is listed, also before their first answer (0)
         for name, display in (
             await session.execute(
@@ -417,10 +424,14 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
         for _, name, created_on, display, user_id in done:
             by_user[name] = by_user.get(name, 0) + 1
             names[name] = display or name
-            i = index.get((_naive_utc(created_on) + WIB).date())
+            local = _naive_utc(created_on) + WIB
+            i = index.get(local.date())
             if i is not None:
                 by_day[i] += user_id not in tests
                 my_by_day[i] += name == user.username
+                j = local.hour * SLOTS // 24
+                by_slot[i][j] += user_id not in tests
+                my_by_slot[i][j] += name == user.username
         answer_rows = (
             await session.execute(
                 select(Tag.value, U.username, U.id)
@@ -450,6 +461,8 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             by_day=by_day,
             my_by_day=my_by_day,
             days=[d.isoformat() for d in days],
+            by_slot=by_slot,
+            my_by_slot=my_by_slot,
             answers=answers,
             my_answers=my_answers,
             names=names,

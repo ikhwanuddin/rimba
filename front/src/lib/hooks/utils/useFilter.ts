@@ -29,11 +29,16 @@ export default function useFilter<T extends Object>({
   const [state, setState] = useState<T>(defaults);
   const [debouncedState, setDebouncedState] = useState<T>(state);
 
-  // Reset the state when the fixed filter changes
+  // Reset the state when the fixed filter changes. RIMBA: compare by value,
+  // so a caller passing a new but equal object each render does not reset
+  // the state on every render (an endless render loop that blocked
+  // navigation on the project Label page).
+  const defaultsKey = JSON.stringify(defaults);
   useEffect(() => {
     setState(defaults);
     setDebouncedState(defaults);
-  }, [defaults]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultsKey]);
 
   const isFixed = useCallback((key: keyof T) => fixed.includes(key), [fixed]);
 

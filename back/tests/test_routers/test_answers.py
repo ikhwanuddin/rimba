@@ -290,3 +290,9 @@ async def test_mine(
     p = r.json()
     assert set(p["names"]) == set(p["by_user"])
     assert sum(p["by_user"].values()) == 1
+    # the admin heat map: two-hour blocks (WIB) that add up to each day
+    assert len(p["by_slot"]) == len(p["days"])
+    assert all(len(day) == 12 for day in p["by_slot"])
+    assert [sum(day) for day in p["by_slot"]] == p["by_day"]
+    assert [sum(day) for day in p["my_by_slot"]] == p["my_by_day"]
+    assert sum(p["my_by_day"]) == 1

@@ -363,8 +363,15 @@ function AddPanel({
     [projectTags],
   );
 
+  // must be the same object between renders: useFilter resets its state
+  // whenever its defaults change, and a fresh literal here re-rendered the
+  // page without end, so the project tabs could not navigate away
+  const tagFilter = useMemo(
+    () => ({ key: tagKeyNow || undefined }),
+    [tagKeyNow],
+  );
   const { items: serverTags, filter } = useTags({
-    filter: { key: tagKeyNow || undefined },
+    filter: tagFilter,
     pageSize: 20,
     enabled: tagKeyNow.length > 0,
   });

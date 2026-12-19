@@ -115,7 +115,117 @@ function Stat({
   );
 }
 
+/* Five steps of one hue, empty -> busiest, light and dark mode each their own. */
+const HEAT = [
+  "bg-stone-100 dark:bg-stone-700/60",
+  "bg-emerald-200 dark:bg-emerald-900",
+  "bg-emerald-400 dark:bg-emerald-700",
+  "bg-emerald-600 dark:bg-emerald-500",
+  "bg-emerald-800 dark:bg-emerald-300",
+];
+
+function hourLabel(block: number) {
+  return `${String(block * 2).padStart(2, "0")}.00`;
+}
+
+function dayLabel(d: string, long = false) {
+  return new Date(d + "T00:00:00").toLocaleDateString(
+    locale(),
+    long
+      ? { weekday: "long", day: "numeric", month: "short" }
+      : { weekday: "short" },
+  );
+}
+
+/* RIMBA: admins see when the team works, like a contribution calendar turned
+ * on its side: one column per day (last 14, WIB), one row per two hours. */
+function HeatMap({ p }: { p: Progress }) {
+  const slots = p.by_slot[0]?.length ?? 12;
+  const max = Math.max(1, ...p.by_slot.flat());
+  const level = (n: number) => (n ? Math.min(4, Math.ceil((4 * n) / max)) : 0);
+  const last = p.days.length - 1;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold text-stone-700 dark:text-stone-300">
+          {t("Klip terjawab per 2 jam (14 hari, WIB)")}
+        </h3>
+        <span className="flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400">
+          {t("sedikit")}
+          {HEAT.map((c) => (
+            <span key={c} className={`h-2.5 w-2.5 rounded-sm ${c}`} />
+          ))}
+          {t("banyak")}
+        </span>
+      </div>
+      <div
+        className="grid gap-0.5"
+        style={{
+          gridTemplateColumns: `2.5rem repeat(${p.days.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {Array.from({ length: slots }, (_, j) => (
+          <div key={j} className="contents">
+            <span className="pr-1 text-right text-[10px] leading-4 text-stone-500 tabular-nums dark:text-stone-400">
+              {j % 2 === 0 ? hourLabel(j) : ""}
+            </span>
+            {p.days.map((d, i) => {
+              const n = p.by_slot[i]?.[j] ?? 0;
+              return (
+                <div
+                  key={d}
+                  className={`h-4 rounded-sm ${HEAT[level(n)]}`}
+                  title={t("{day}, {from}–{to}: {n} klip", {
+                    day: dayLabel(d, true),
+                    from: hourLabel(j),
+                    to: hourLabel(j + 1),
+                    n: num(n),
+                  })}
+                />
+              );
+            })}
+          </div>
+        ))}
+        <span />
+        {p.days.map((d, i) => (
+          <span
+            key={d}
+            className={
+              "min-w-0 text-center text-[10px] " +
+              (i === last
+                ? "flex justify-end whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-300"
+                : "text-stone-500 dark:text-stone-400") +
+              ((last - i) % 2 === 1 || last - i === 2
+                ? " invisible sm:visible"
+                : "")
+            }
+          >
+            {i === last ? t("Hari ini") : dayLabel(d)}
+          </span>
+        ))}
+        <span className="pr-1 text-right text-[10px] text-stone-500 dark:text-stone-400">
+          {t("total")}
+        </span>
+        {p.by_day.map((n, i) => (
+          <span
+            key={p.days[i]}
+            className="min-w-0 text-center text-[10px] font-semibold text-stone-600 tabular-nums dark:text-stone-300"
+            title={t("{day}: {n} klip", {
+              day: dayLabel(p.days[i], true),
+              n: num(n),
+            })}
+          >
+            {n ? num(n) : ""}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Activity({ p, isAdmin }: { p: Progress; isAdmin: boolean }) {
+  // admins see the hour-by-day heat map; annotators keep their bar chart
+  if (isAdmin && p.by_slot.length === p.days.length) return <HeatMap p={p} />;
   const max = Math.max(1, ...p.by_day);
   return (
     <div className="flex flex-col gap-2">

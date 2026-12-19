@@ -32,6 +32,8 @@ export const ProgressSchema = z.object({
   by_day: z.array(z.number()),
   my_by_day: z.array(z.number()),
   days: z.array(z.string()),
+  by_slot: z.array(z.array(z.number())).default([]),
+  my_by_slot: z.array(z.array(z.number())).default([]),
   answers: z.record(z.number()),
   my_answers: z.record(z.number()),
   names: z.record(z.string()).default({}),

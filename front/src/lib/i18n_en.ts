@@ -166,6 +166,13 @@ const EN: Record<string, string> = {
   "Klip terjawab per hari (14 hari, WIB)":
     "Clips answered per day (14 days, WIB)",
   "{day}: {n} klip (kamu {mine})": "{day}: {n} clips (you {mine})",
+  "Klip terjawab per 2 jam (14 hari, WIB)":
+    "Clips answered per 2 hours (14 days, WIB)",
+  "{day}, {from}–{to}: {n} klip": "{day}, {from}–{to}: {n} clips",
+  "{day}: {n} klip": "{day}: {n} clips",
+  sedikit: "fewer",
+  banyak: "more",
+  total: "total",
   klip: "clips",
   kamu: "you",
   jawabanmu: "yours",
