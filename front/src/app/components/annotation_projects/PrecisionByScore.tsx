@@ -7,6 +7,10 @@
  * switch says. */
 import { useMemo } from "react";
 
+import ChartDownload, {
+  slug,
+} from "@/app/components/annotation_projects/ChartDownload";
+
 import { locale, num, t, tagValue } from "@/lib/i18n";
 import {
   type LogitFit,
@@ -20,7 +24,16 @@ import {
 } from "@/lib/utils/stats";
 
 export type UnsureMode = "salah" | "buang";
-type Point = [string, string, number | null, number | null, string | null];
+/* species, method, BirdNET score, score class, answer, other method's score
+ * in the same 3 s window (0 = no claim, null = not imported) */
+type Point = [
+  string,
+  string,
+  number | null,
+  number | null,
+  string | null,
+  (number | null)?,
+];
 
 const METHODS = ["mono", "beam"] as const;
 type Method = (typeof METHODS)[number];
@@ -212,9 +225,26 @@ function Chart({ all, target }: { all: Series[]; target: number }) {
   );
 }
 
-function Threshold({ s, target }: { s: Series; target: number }) {
+function Threshold({
+  s,
+  target,
+  out,
+  limit,
+}: {
+  s: Series;
+  target: number;
+  out?: number;
+  limit: number;
+}) {
   let text: string;
-  if (typeof s.fit === "string") {
+  if (out != null) {
+    // Petry et al. 2026: no threshold where more than 15% are Not sure
+    text = t("dikeluarkan: Tidak yakin {p} > {lim}", {
+      // one decimal, so 15.2% does not read as "15% > 15%"
+      p: `${(100 * out).toLocaleString(locale(), { maximumFractionDigits: 1 })}%`,
+      lim: pct(limit),
+    });
+  } else if (typeof s.fit === "string") {
     text = {
       sedikit: t("belum cukup jawaban ({n} dari minimal {m})", {
         n: s.n,
@@ -296,10 +326,15 @@ export default function PrecisionByScore({
   points,
   mode,
   target,
+  excluded = {},
+  limit,
 }: {
   points: Point[];
   mode: UnsureMode;
   target: number;
+  /* "species|method" -> share of Not sure, for the groups over the limit */
+  excluded?: Record<string, number>;
+  limit: number;
 }) {
   const species = useMemo(
     () => Array.from(new Set(points.map((p) => p[0]))).sort(),
@@ -334,13 +369,24 @@ export default function PrecisionByScore({
           <figcaption className="text-sm font-semibold text-stone-800 dark:text-stone-100">
             {species}
           </figcaption>
-          <Chart all={all} target={target} />
+          <ChartDownload
+            title={`${species} · ${t("peluang benar menurut skor BirdNET")}`}
+            file={`rimba-presisi-${slug(species)}-${mode}`}
+          >
+            <Chart all={all} target={target} />
+          </ChartDownload>
           <p className="text-[11px] text-stone-500 dark:text-stone-400">
             {t("Peluang benar ≥ {p} mulai:", { p: pct(target) })}
           </p>
           <ul className="flex flex-col gap-0.5 text-xs">
             {all.map((s) => (
-              <Threshold key={s.method} s={s} target={target} />
+              <Threshold
+                key={s.method}
+                s={s}
+                target={target}
+                out={excluded[`${species}|${s.method}`]}
+                limit={limit}
+              />
             ))}
           </ul>
           <details className="text-xs">
@@ -650,7 +696,12 @@ export function UnsureDiagnostics({
           {t("% Tidak yakin menurut skor (semua spesies, klip 2a)")}
         </figcaption>
         <div className="max-w-sm">
-          <UnsureChart all={all} />
+          <ChartDownload
+            title={t("% Tidak yakin menurut skor (semua spesies, klip 2a)")}
+            file="rimba-tidak-yakin-menurut-skor"
+          >
+            <UnsureChart all={all} />
+          </ChartDownload>
         </div>
         <ul className="flex flex-col gap-1 text-xs">
           {all.map((s) => (
@@ -669,6 +720,146 @@ export function UnsureDiagnostics({
           )}
         </p>
       </figure>
+    </div>
+  );
+}
+
+/* ---- Sounds one method missed (Rifqi 19 Dec 2026) ----
+ * For the season-sample clips of one method that WCS confirmed (Ya), the
+ * other method's BirdNET score in the same 3 s window: any claim (>= 0.10,
+ * the lowest score stored) or a claim at the other method's own threshold for
+ * the chosen target. Beam Ya clips without a mono claim are sounds mono
+ * missed. Exploratory (Konsep Tahap 2, layer 3); recall itself stays with
+ * stage 1 and the N_TP ratio. */
+
+function otherThreshold(
+  points: Point[],
+  other: Method,
+  mode: UnsureMode,
+  target: number,
+): number | null {
+  const s = series(points, other, mode);
+  if (typeof s.fit === "string") return null;
+  const v = scoreFor(s.fit, target);
+  return v === "naik" || v > 0.9999 ? null : Math.max(0.1, v);
+}
+
+function MissedTable({
+  points,
+  method,
+  mode,
+  target,
+}: {
+  points: Point[];
+  method: Method;
+  mode: UnsureMode;
+  target: number;
+}) {
+  const other: Method = method === "beam" ? "mono" : "beam";
+  const species = Array.from(new Set(points.map((p) => p[0]))).sort();
+  const rows = species.map((sp) => {
+    const mine = points.filter((p) => p[0] === sp);
+    const yes = mine.filter(
+      (p) => p[1] === method && p[4] === "ya" && p[5] != null,
+    );
+    const thr = otherThreshold(mine, other, mode, target);
+    return {
+      sp,
+      n: yes.length,
+      any: yes.filter((p) => (p[5] ?? 0) > 0).length,
+      thr,
+      atThr: thr == null ? null : yes.filter((p) => (p[5] ?? 0) >= thr).length,
+    };
+  });
+  const n = rows.reduce((a, r) => a + r.n, 0);
+  const any = rows.reduce((a, r) => a + r.any, 0);
+  const cell = (k: number | null, of: number) =>
+    k == null || of === 0 ? (
+      "–"
+    ) : (
+      <>
+        {pct(k / of)}{" "}
+        <span className="text-stone-500 dark:text-stone-400">({num(k)})</span>
+      </>
+    );
+  return (
+    <figure className="flex flex-col gap-1">
+      <figcaption className="text-sm font-semibold text-stone-800 dark:text-stone-100">
+        {t("Klip {m} yang dijawab Ya: apakah {o} juga mengklaim?", {
+          m: method,
+          o: other,
+        })}
+      </figcaption>
+      <table className="w-full text-xs tabular-nums">
+        <thead className="text-stone-500 dark:text-stone-400">
+          <tr>
+            <th className="py-1 text-left">{t("Spesies")}</th>
+            <th className="py-1 text-right">{t("Ya")}</th>
+            <th className="py-1 text-right">
+              {t("{o} ada klaim", { o: other })}
+            </th>
+            <th className="py-1 text-right">
+              {t("{o} ≥ ambangnya", { o: other })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr
+              key={r.sp}
+              className="border-t border-stone-100 text-stone-800 dark:border-stone-700/60 dark:text-stone-200"
+            >
+              <td className="py-1">{r.sp}</td>
+              <td className="py-1 text-right">{num(r.n)}</td>
+              <td className="py-1 text-right">{cell(r.any, r.n)}</td>
+              <td
+                className="py-1 text-right"
+                title={
+                  r.thr == null
+                    ? t("ambang {o} belum bisa dihitung", { o: other })
+                    : t("ambang {o}: skor ≥ {s}", {
+                        o: other,
+                        s: score2(r.thr),
+                      })
+                }
+              >
+                {cell(r.atThr, r.n)}
+              </td>
+            </tr>
+          ))}
+          <tr className="border-t border-stone-200 font-semibold text-stone-800 dark:border-stone-600 dark:text-stone-100">
+            <td className="py-1">{t("Semua")}</td>
+            <td className="py-1 text-right">{num(n)}</td>
+            <td className="py-1 text-right">{cell(any, n)}</td>
+            <td className="py-1 text-right" />
+          </tr>
+        </tbody>
+      </table>
+    </figure>
+  );
+}
+
+export function MissedByOther({
+  points,
+  mode,
+  target,
+}: {
+  points: Point[];
+  mode: UnsureMode;
+  target: number;
+}) {
+  if (!points.some((p) => p[5] != null))
+    return (
+      <p className="text-sm text-stone-500 dark:text-stone-400">
+        {t(
+          "Skor metode lain di jendela yang sama belum diimpor ke proyek ini.",
+        )}
+      </p>
+    );
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <MissedTable points={points} method="beam" mode={mode} target={target} />
+      <MissedTable points={points} method="mono" mode={mode} target={target} />
     </div>
   );
 }

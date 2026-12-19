@@ -106,3 +106,92 @@ export function trend(fit: LogitFit): "turun" | "naik" | "datar" {
     hi = fit.b + 1.96 * fit.seB;
   return hi < 0 ? "turun" : lo > 0 ? "naik" : "datar";
 }
+
+/* ---- inter-annotator agreement (stage 2 repeats, Rifqi 19 Dec 2026) ----
+ * cohenKappa: Cohen's kappa of paired answers (a[i], b[i]), any categories.
+ * fleissKappa: Fleiss' kappa when every item has two answers but the two
+ * annotators change from item to item (Cohen's kappa assumes two fixed
+ * raters). kappaCI: 95% percentile bootstrap over items (seeded, so the page
+ * shows the same interval on every load). null when kappa is undefined (all
+ * answers in one category). */
+
+export type Kappa = { kappa: number; po: number; pe: number; n: number };
+
+export function cohenKappa(a: string[], b: string[]): Kappa | null {
+  const n = a.length;
+  if (n === 0 || b.length !== n) return null;
+  const cats = Array.from(new Set([...a, ...b]));
+  let agree = 0;
+  const ca = new Map<string, number>();
+  const cb = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    if (a[i] === b[i]) agree++;
+    ca.set(a[i], (ca.get(a[i]) ?? 0) + 1);
+    cb.set(b[i], (cb.get(b[i]) ?? 0) + 1);
+  }
+  const po = agree / n;
+  const pe = cats.reduce(
+    (s, c) => s + ((ca.get(c) ?? 0) / n) * ((cb.get(c) ?? 0) / n),
+    0,
+  );
+  if (pe >= 1) return null;
+  return { kappa: (po - pe) / (1 - pe), po, pe, n };
+}
+
+export function fleissKappa(a: string[], b: string[]): Kappa | null {
+  const n = a.length;
+  if (n === 0 || b.length !== n) return null;
+  const tot = new Map<string, number>();
+  let agree = 0;
+  for (let i = 0; i < n; i++) {
+    tot.set(a[i], (tot.get(a[i]) ?? 0) + 1);
+    tot.set(b[i], (tot.get(b[i]) ?? 0) + 1);
+    if (a[i] === b[i]) agree++;
+  }
+  // with two answers per item, P_i is 1 when they agree and 0 otherwise
+  const po = agree / n;
+  let pe = 0;
+  tot.forEach((c) => (pe += (c / (2 * n)) ** 2));
+  if (pe >= 1) return null;
+  return { kappa: (po - pe) / (1 - pe), po, pe, n };
+}
+
+function rng(seed: number) {
+  // mulberry32
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function kappaCI(
+  a: string[],
+  b: string[],
+  f: (a: string[], b: string[]) => Kappa | null = cohenKappa,
+  reps = 2000,
+  seed = 20261219,
+): [number, number] | null {
+  const n = a.length;
+  if (n < 2) return null;
+  const r = rng(seed);
+  const ks: number[] = [];
+  for (let k = 0; k < reps; k++) {
+    const sa: string[] = [];
+    const sb: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const j = Math.floor(r() * n);
+      sa.push(a[j]);
+      sb.push(b[j]);
+    }
+    const v = f(sa, sb);
+    if (v) ks.push(v.kappa);
+  }
+  if (ks.length < reps / 2) return null;
+  ks.sort((x, y) => x - y);
+  const q = (p: number) =>
+    ks[Math.min(ks.length - 1, Math.floor(p * ks.length))];
+  return [q(0.025), q(0.975)];
+}

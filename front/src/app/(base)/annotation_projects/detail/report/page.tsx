@@ -10,7 +10,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useContext, useEffect, useState } from "react";
 
+import Agreement from "@/app/components/annotation_projects/Agreement";
+import Population from "@/app/components/annotation_projects/Population";
 import PrecisionByScore, {
+  MissedByOther,
   UnsureDiagnostics,
   type UnsureMode,
 } from "@/app/components/annotation_projects/PrecisionByScore";
@@ -694,6 +697,12 @@ export default function Page() {
   if (isError || !r)
     return <p className="text-red-700">{t("Laporan gagal dimuat.")}</p>;
 
+  // Petry et al. 2026: no threshold for a species x method with more than
+  // 15% Not sure (main analysis only), same share as the summary's ⚠
+  const excluded: Record<string, number> = {};
+  for (const s of r.summary)
+    if (s.unsure_flag && s.unsure_pct != null)
+      excluded[`${s.species}|${s.metode}`] = s.unsure_pct;
   const pct = r.total ? Math.round((100 * r.answered) / r.total) : 0;
   const filtered = Object.values(r.filtered).reduce((a, b) => a + b, 0);
   return (
@@ -820,7 +829,45 @@ export default function Page() {
             ))}
           </span>
         </div>
-        <PrecisionByScore points={r.points} mode={mode} target={target} />
+        <PrecisionByScore
+          points={r.points}
+          mode={mode}
+          target={target}
+          limit={r.unsure_limit}
+          excluded={mode === "salah" ? excluded : {}}
+        />
+      </Section>
+
+      <Section
+        title={t("Seluruh musim: presisi, true positive, dan rasio recall")}
+        note={t(
+          "Tiap kelas skor diberi bobot sebanyak klaim BirdNET di kelas itu sepanjang musim (2a), sehingga presisi sampel menjadi presisi semua klaim, dan jumlah true positive (N_TP) bisa dibandingkan antarmetode (Tseng et al. 2025). Ikut tombol Tidak yakin dan target di atas.",
+        )}
+      >
+        <Population
+          points={r.points}
+          pools={r.pools}
+          mode={mode}
+          target={target}
+        />
+      </Section>
+
+      <Section
+        title={t("Suara yang dilewatkan metode lain")}
+        note={t(
+          'Klip sampel musim (2a) yang dijawab Ya, dengan skor BirdNET metode lain di jendela 3 detik yang sama. "Ada klaim" = skor metode lain ≥ 0,10 (skor terendah yang disimpan); "≥ ambangnya" = lolos ambang metode lain pada target di atas. Klip beam Ya tanpa klaim mono = suara yang dilewatkan mono. Eksploratif: recall utama tetap dari tahap 1.',
+        )}
+      >
+        <MissedByOther points={r.points} mode={mode} target={target} />
+      </Section>
+
+      <Section
+        title={t("Kesepakatan antar-anotator")}
+        note={t(
+          "5% klip dijawab dua kali oleh anotator yang berbeda, tanpa melihat jawaban pertama (keputusan 19 Des 2026).",
+        )}
+      >
+        <Agreement pairs={r.pairs} repeats={r.repeats} />
       </Section>
 
       <Section

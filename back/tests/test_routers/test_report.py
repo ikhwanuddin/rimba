@@ -9,7 +9,13 @@ from rimba import api, schemas
 from rimba.report import score_class
 
 URL = "/api/v1/annotation_tasks/"
-BLIND = {"rimba_metode": 1.0, "rimba_skor": 0.437, "rimba_sumber": 1.0}
+BLIND = {
+    "rimba_metode": 1.0,
+    "rimba_skor": 0.437,
+    "rimba_sumber": 1.0,
+    "rimba_skor_lain": 0.21,
+    "rimba_kolam": 37.0,
+}
 
 
 async def _admin_cookies(client, session):
@@ -184,8 +190,13 @@ async def test_report(
     assert s["precision"] == 0 and s["unsure_flag"] is False
     # the precision-by-score chart gets the answered 2a clip with its score
     [pt] = rep["points"]
-    assert pt[0:2] == ["Great Argus", "beam"] and pt[3:] == [0.4, "tidak"]
+    assert pt[0:2] == ["Great Argus", "beam"] and pt[3:] == [
+        0.4,
+        "tidak",
+        0.21,
+    ]
     assert 0.4 <= pt[2] < 0.45
+    assert rep["pools"] == [["Great Argus", "beam", 0.4, 37]]
     assert rep["heard"][0]["fixed"]["bukan burung"] == 1
     assert rep["notes"][0]["message"] == "suara terpotong"
     assert rep["annotators"][0]["annotator"] == "test"

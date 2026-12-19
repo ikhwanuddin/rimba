@@ -23,6 +23,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rimba import models
+from rimba.replicates import REPLICATE_FEATURE
+
+OTHER_SCORE_FEATURE = "rimba_skor_lain"
+POOL_FEATURE = "rimba_kolam"
 
 ANSWER_KEY, REASON_KEY, TRUE_SPECIES_KEY, SPECIES_KEY = (
     "jawaban",
@@ -86,6 +90,12 @@ class Row:
     annotator: str | None = None
     waktu: str | None = None
     detik: float | None = None
+    # BirdNET score of the other method in the same 3 s window (0 = no claim)
+    skor_lain: float | None = None
+    # claims in this clip's stratum (species x method x class) in its pool
+    kolam: int | None = None
+    # repeat for inter-annotator agreement: task uuid of the original
+    ulangan_dari: str | None = None
 
 
 async def task_rows(
@@ -223,6 +233,7 @@ async def task_rows(
             )
         )
 
+    uuid_of_clip = {t[3]: str(t[1]) for t in tasks}
     rows = []
     for task_id, task_uuid, ca_id, clip_id, clip_uuid, path in tasks:
         f = feats.get(clip_id, {})
@@ -252,6 +263,11 @@ async def task_rows(
             spesies_benar=a.get(TRUE_SPECIES_KEY),
             filter_dengar=a.get(FILTER_KEY),
             catatan=" | ".join(notes_by_ca.get(ca_id, [])),
+            skor_lain=f.get(OTHER_SCORE_FEATURE),
+            kolam=int(f[POOL_FEATURE]) if POOL_FEATURE in f else None,
+            ulangan_dari=uuid_of_clip.get(int(f[REPLICATE_FEATURE]))
+            if REPLICATE_FEATURE in f
+            else None,
         )
         box = FILTER_BOX.match(row.filter_dengar or "")
         if box:
@@ -280,8 +296,31 @@ def _pct(a: int, b: int) -> float | None:
 
 
 def build_report(rows: list[Row], notes: list[dict]) -> dict:
-    """Summaries for the admin page (all numbers come from rows)."""
+    """Summaries for the admin page (all numbers come from rows).
+
+    Repeats (rows with ulangan_dari) are left out of every main number: the
+    original's answer is the one used. They only feed "agreement" (pairs of
+    original and repeat answers) and the annotators' workload.
+    """
+    repeats = [r for r in rows if r.ulangan_dari]
+    rows = [r for r in rows if not r.ulangan_dari]
     answered = [r for r in rows if r.jawaban]
+    by_uuid = {r.task_uuid: r for r in rows}
+    pairs = []
+    for rep in repeats:
+        o = by_uuid.get(rep.ulangan_dari or "")
+        if o is not None and o.jawaban and rep.jawaban:
+            pairs.append(
+                [
+                    o.species,
+                    o.metode,
+                    o.kelas,
+                    o.jawaban,
+                    rep.jawaban,
+                    o.annotator,
+                    rep.annotator,
+                ]
+            )
     groups = sorted(
         {(r.species, r.metode) for r in rows}, key=lambda g: (g[0], g[1])
     )
@@ -359,8 +398,9 @@ def build_report(rows: list[Row], notes: list[dict]) -> dict:
 
     today = (datetime.datetime.now(datetime.timezone.utc) + WIB).date()
     annotators = []
-    for name in sorted({r.annotator for r in answered if r.annotator}):
-        mine = [r for r in answered if r.annotator == name]
+    worked = answered + [r for r in repeats if r.jawaban]
+    for name in sorted({r.annotator for r in worked if r.annotator}):
+        mine = [r for r in worked if r.annotator == name]
         secs = [r.detik for r in mine if r.detik is not None]
         annotators.append(
             dict(
@@ -404,12 +444,31 @@ def build_report(rows: list[Row], notes: list[dict]) -> dict:
         reasons=reasons,
         reason_counts=reason_counts.most_common(),
         annotators=annotators,
+        # inter-annotator agreement: [species, method, score class, original
+        # answer, repeat answer, original annotator, repeat annotator]
+        repeats=dict(
+            total=len(repeats),
+            answered=sum(1 for r in repeats if r.jawaban),
+        ),
+        pairs=pairs,
+        # size of each season-sample (2a) stratum's claim pool: [species,
+        # method, class, claims]; with the class precision it gives the
+        # season precision and N_TP (Tseng et al. 2025)
+        pools=sorted(
+            {
+                (r.species, r.metode, r.kelas, r.kolam)
+                for r in rows
+                if r.sumber == "2a"
+                and r.kolam is not None
+                and r.kelas is not None
+            }
+        ),
         # one answered season-sample (2a) clip per item: species, method,
         # BirdNET score, score class, answer. The admin page draws precision
         # against score from these (Wood & Kahl 2024; Tseng et al. 2025);
         # 2b clips come from another pool (unboxed claims), so they are left out
         points=[
-            [r.species, r.metode, r.skor, r.kelas, r.jawaban]
+            [r.species, r.metode, r.skor, r.kelas, r.jawaban, r.skor_lain]
             for r in answered
             if r.sumber == "2a"
             and r.skor is not None

@@ -127,7 +127,8 @@ export const ReportSchema = z.object({
     }),
   ),
   reason_counts: z.array(z.tuple([z.string().nullable(), z.number()])),
-  // answered season-sample (2a) clips: species, method, score, class, answer
+  // answered season-sample (2a) clips: species, method, score, class, answer,
+  // other method's score in the same window (0 = no claim; null = not imported)
   points: z
     .array(
       z.tuple([
@@ -135,6 +136,29 @@ export const ReportSchema = z.object({
         z.string(),
         z.number().nullable(),
         z.number().nullable(),
+        z.string().nullable(),
+        z.number().nullable().optional(),
+      ]),
+    )
+    .default([]),
+  // repeats for inter-annotator agreement and the answered pairs: species,
+  // method, class, original answer, repeat answer, their annotators
+  repeats: z
+    .object({ total: z.number(), answered: z.number() })
+    .default({ total: 0, answered: 0 }),
+  // claims in each season-sample (2a) stratum: species, method, class, claims
+  pools: z
+    .array(z.tuple([z.string(), z.string(), z.number(), z.number()]))
+    .default([]),
+  pairs: z
+    .array(
+      z.tuple([
+        z.string(),
+        z.string(),
+        z.number().nullable(),
+        z.string(),
+        z.string(),
+        z.string().nullable(),
         z.string().nullable(),
       ]),
     )

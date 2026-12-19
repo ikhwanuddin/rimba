@@ -15,6 +15,7 @@ from sqlalchemy import delete, func, select
 from rimba import api, models, report, schemas
 from rimba.filters.annotation_tasks import AnnotationTaskFilter
 from rimba.filters.clips import UUIDFilter as ClipUUIDFilter
+from rimba.replicates import queue_order, replicate_pairs
 from rimba.routes.dependencies import Session, get_current_user_dependency
 from rimba.routes.dependencies.settings import RimbaSettings
 from rimba.routes.types import Limit, Offset
@@ -808,6 +809,11 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                     ).where(B.annotation_task_id.in_(in_project))
                 )
             ).all()
+            # repeats for inter-annotator agreement: GAP places after their
+            # original, and never to whoever answered or holds the other task
+            pairs = await replicate_pairs(session, project.id)
+            ids = queue_order(list(ids), pairs)
+            twin = {**pairs, **{o: r for r, o in pairs.items()}}
             tests = await test_ids(session)
             is_test = user.id in tests
             if is_test:
@@ -815,12 +821,15 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
             else:
                 rows = [r for r in rows if r[1] not in tests]
             completed, real_done, mine_done, holder = set(), set(), 0, {}
+            mine: set[int] = set()
             for task_id, user_id, state, created_on in rows:
                 if state == AnnotationState.completed:
                     completed.add(task_id)
                     if user_id not in tests:
                         real_done.add(task_id)
                     mine_done += user_id == user.id
+                    if user_id == user.id:
+                        mine.add(task_id)
                 elif state == AnnotationState.assigned:
                     if (
                         task_id not in holder
@@ -840,12 +849,20 @@ def get_annotation_tasks_router(settings: RimbaSettings) -> APIRouter:
                 None,
             )
             if pick is None:
+                mine |= {
+                    i
+                    for i, (u, at) in holder.items()
+                    if u == user.id and _naive_utc(at) >= now - LEASE
+                }
                 pick = next(
                     (
                         i
                         for i in open_ids
-                        if i not in holder
-                        or _naive_utc(holder[i][1]) < now - LEASE
+                        if (
+                            i not in holder
+                            or _naive_utc(holder[i][1]) < now - LEASE
+                        )
+                        and twin.get(i) not in mine
                     ),
                     None,
                 )

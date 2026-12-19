@@ -942,6 +942,64 @@ const EN: Record<string, string> = {
   "Akun admin tidak bisa jadi akun uji.":
     "An admin account cannot be a test account.",
   "Akun tidak ditemukan.": "Account not found.",
+  "kurang dari {n} pasang: selangnya masih lebar":
+    "fewer than {n} pairs: the interval is still wide",
+  Sepakat: "Agree",
+  "Cohen's κ (95% CI)": "Cohen's κ (95% CI)",
+  "Fleiss' κ": "Fleiss' κ",
+  Pasang: "Pairs",
+  "Proyek ini tidak punya klip ulangan.": "This project has no repeated clips.",
+  "{n} dari {total} klip ulangan sudah dijawab dua kali (klip asli dan ulangannya, oleh dua anotator berbeda).":
+    "{n} of {total} repeated clips have been answered twice (the original and its repeat, by two different annotators).",
+  Pengodean: "Coding",
+  "3 jawaban (Ya / Tidak / Tidak yakin)": "3 answers (Yes / No / Not sure)",
+  "Biner seperti analisis utama (Ya / bukan Ya)":
+    "Binary as in the main analysis (Yes / not Yes)",
+  "Pasangan anotator (3 jawaban)": "Annotator pair (3 answers)",
+  "Metode (biner)": "Method (binary)",
+  "Jawaban klip asli yang dipakai di semua angka lain; ulangan hanya untuk kesepakatan dan tidak diadjudikasi. Fleiss' κ dipakai sebagai pembanding karena pasangan penjawab berganti di antara anotator (Cohen's κ mengandaikan dua penilai tetap). CI: bootstrap 2.000 kali.":
+    "The original clip's answer is the one used in every other number; repeats only measure agreement and are not adjudicated. Fleiss' κ is shown as a check because the pair of annotators changes from clip to clip (Cohen's κ assumes two fixed raters). CI: 2,000 bootstrap resamples.",
+  "Jawaban klip asli (baris) × ulangan (kolom)":
+    "Original answer (rows) × repeat (columns)",
+  "Unduh grafik {title} sebagai {kind}": "Download chart {title} as {kind}",
+  "dikeluarkan: Tidak yakin {p} > {lim}": "excluded: Not sure {p} > {lim}",
+  "peluang benar menurut skor BirdNET": "probability correct by BirdNET score",
+  "Klip {m} yang dijawab Ya: apakah {o} juga mengklaim?":
+    "{m} clips answered Yes: did {o} claim them too?",
+  "{o} ada klaim": "{o} has a claim",
+  "{o} ≥ ambangnya": "{o} ≥ its threshold",
+  "ambang {o} belum bisa dihitung": "{o} threshold cannot be computed yet",
+  "ambang {o}: skor ≥ {s}": "{o} threshold: score ≥ {s}",
+  "Skor metode lain di jendela yang sama belum diimpor ke proyek ini.":
+    "The other method's score in the same window has not been imported into this project.",
+  "Suara yang dilewatkan metode lain": "Sounds the other method missed",
+  'Klip sampel musim (2a) yang dijawab Ya, dengan skor BirdNET metode lain di jendela 3 detik yang sama. "Ada klaim" = skor metode lain ≥ 0,10 (skor terendah yang disimpan); "≥ ambangnya" = lolos ambang metode lain pada target di atas. Klip beam Ya tanpa klaim mono = suara yang dilewatkan mono. Eksploratif: recall utama tetap dari tahap 1.':
+    'Season-sample (2a) clips answered Yes, with the other method\'s BirdNET score in the same 3 s window. "Has a claim" = other method\'s score ≥ 0.10 (the lowest score stored); "≥ its threshold" = passes the other method\'s threshold at the target above. Beam Yes clips without a mono claim = sounds mono missed. Exploratory: recall itself comes from stage 1.',
+  "Kesepakatan antar-anotator": "Inter-annotator agreement",
+  "5% klip dijawab dua kali oleh anotator yang berbeda, tanpa melihat jawaban pertama (keputusan 19 Des 2026).":
+    "5% of the clips are answered twice by different annotators, without seeing the first answer (decided 19 Dec 2026).",
+  "Ukuran kolam klaim belum diimpor ke proyek ini.":
+    "The claim pool sizes have not been imported into this project.",
+  "Perkiraan seluruh musim (klaim 2a)": "Whole-season estimates (2a claims)",
+  Metode: "Method",
+  Klaim: "Claims",
+  "Presisi musim (95% CI)": "Season precision (95% CI)",
+  "N_TP (95% CI)": "N_TP (95% CI)",
+  "N_TP ≥ ambang": "N_TP ≥ threshold",
+  "bagian klaim musim yang kelas skornya sudah terjawab":
+    "share of the season's claims whose score class has answers",
+  "ambang belum bisa dihitung": "threshold cannot be computed yet",
+  "ambang: skor ≥ {s}": "threshold: score ≥ {s}",
+  "Rasio recall beam ÷ mono (N_TP beam ÷ N_TP mono)":
+    "Recall ratio beam ÷ mono (N_TP beam ÷ N_TP mono)",
+  "Semua skor ≥ 0,10": "All scores ≥ 0.10",
+  "Di ambang masing-masing": "At each method's threshold",
+  "Rasio > 1: beam menemukan lebih banyak suara benar daripada mono. Hanya kelas skor yang sudah terjawab yang dihitung; angka bergerak selama anotasi.":
+    "Ratio > 1: beam finds more true sounds than mono. Only score classes with answers count; the numbers move during annotation.",
+  "Seluruh musim: presisi, true positive, dan rasio recall":
+    "Whole season: precision, true positives and recall ratio",
+  "Tiap kelas skor diberi bobot sebanyak klaim BirdNET di kelas itu sepanjang musim (2a), sehingga presisi sampel menjadi presisi semua klaim, dan jumlah true positive (N_TP) bisa dibandingkan antarmetode (Tseng et al. 2025). Ikut tombol Tidak yakin dan target di atas.":
+    "Each score class is weighted by the BirdNET claims it holds over the season (2a), turning sample precision into the precision of all claims and giving the number of true positives (N_TP) to compare between methods (Tseng et al. 2025). Follows the Not sure switch and the target above.",
 };
 
 export default EN;

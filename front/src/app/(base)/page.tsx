@@ -193,7 +193,7 @@ function HeatMap({ p }: { p: Progress }) {
             className={
               "min-w-0 text-center text-[10px] " +
               (i === last
-                ? "flex justify-end whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-300"
+                ? "flex justify-center whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-300"
                 : "text-stone-500 dark:text-stone-400") +
               ((last - i) % 2 === 1 || last - i === 2
                 ? " invisible sm:visible"
@@ -278,10 +278,10 @@ function Activity({ p, isAdmin }: { p: Progress; isAdmin: boolean }) {
             key={d}
             className={
               "min-w-0 flex-1 text-center text-[10px] " +
-              // "Hari ini" is wider than a day column on a phone: it ends at
-              // the right edge of the chart and grows to the left
+              // "Hari ini" is centred under its column like the day names; on a
+              // phone it is wider than the column and spills over both sides
               (i === p.days.length - 1
-                ? "flex justify-end whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-300"
+                ? "flex justify-center whitespace-nowrap font-bold text-emerald-700 dark:text-emerald-300"
                 : "text-stone-500 dark:text-stone-400") +
               // on a phone only every other day is labelled, and the day just
               // before "Hari ini" is skipped too because that label is wider
