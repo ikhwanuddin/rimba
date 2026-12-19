@@ -26,7 +26,7 @@ import {
 export type UnsureMode = "salah" | "buang";
 /* species, method, BirdNET score, score class, answer, other method's score
  * in the same 3 s window (0 = no claim, null = not imported) */
-type Point = [
+export type Point = [
   string,
   string,
   number | null,
