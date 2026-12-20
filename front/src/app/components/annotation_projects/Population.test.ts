@@ -39,4 +39,16 @@ describe("season estimate (Tseng et al. 2025)", () => {
       6,
     );
   });
+  it("gives no at-threshold count when the 15% rule excludes it", () => {
+    // correct share rises with score, so the curve gives a threshold
+    const p = [...pts(0.1, 2, 8), ...pts(0.15, 6, 4), ...pts(0.2, 10, 0)];
+    const t = 0.5;
+    const kept = estimate(p, pools, "A", "mono", "salah", t);
+    expect(kept.thr).not.toBeNull();
+    expect(kept.ntpAt).not.toBeNull();
+    const out = estimate(p, pools, "A", "mono", "salah", t, true);
+    expect(out.thr).toBeNull();
+    expect(out.ntpAt).toBeNull();
+    expect(out.ntp).toBeCloseTo(kept.ntp, 9);
+  });
 });

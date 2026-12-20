@@ -973,8 +973,8 @@ const EN: Record<string, string> = {
   "Skor metode lain di jendela yang sama belum diimpor ke proyek ini.":
     "The other method's score in the same window has not been imported into this project.",
   "Suara yang dilewatkan metode lain": "Sounds the other method missed",
-  'Klip sampel musim (2a) yang dijawab Ya, dengan skor BirdNET metode lain di jendela 3 detik yang sama. "Ada klaim" = skor metode lain ≥ 0,10 (skor terendah yang disimpan); "≥ ambangnya" = lolos ambang metode lain pada target di atas. Klip beam Ya tanpa klaim mono = suara yang dilewatkan mono. Eksploratif: recall utama tetap dari tahap 1.':
-    'Season-sample (2a) clips answered Yes, with the other method\'s BirdNET score in the same 3 s window. "Has a claim" = other method\'s score ≥ 0.10 (the lowest score stored); "≥ its threshold" = passes the other method\'s threshold at the target above. Beam Yes clips without a mono claim = sounds mono missed. Exploratory: recall itself comes from stage 1.',
+  'Klip sampel musim (2a) yang dijawab Ya, dengan skor BirdNET metode lain di jendela 3 detik yang sama. "Ada klaim" = skor metode lain ≥ 0,10 (skor terendah yang disimpan); "≥ ambangnya" = lolos ambang metode lain pada target di atas (kosong bila metode lain dikeluarkan aturan 15%). Klip beam Ya tanpa klaim mono = suara yang dilewatkan mono. Eksploratif: recall utama tetap dari tahap 1.':
+    'Season-sample (2a) clips answered Yes, with the other method\'s BirdNET score in the same 3 s window. "Has a claim" = other method\'s score ≥ 0.10 (the lowest score stored); "≥ its threshold" = passes the other method\'s threshold at the target above (empty when the 15% rule excludes the other method). Beam Yes clips without a mono claim = sounds mono missed. Exploratory: recall itself comes from stage 1.',
   "Kesepakatan antar-anotator": "Inter-annotator agreement",
   "5% klip dijawab dua kali oleh anotator yang berbeda, tanpa melihat jawaban pertama (keputusan 19 Des 2026).":
     "5% of the clips are answered twice by different annotators, without seeing the first answer (decided 19 Dec 2026).",
@@ -998,8 +998,8 @@ const EN: Record<string, string> = {
     "Ratio > 1: beam finds more true sounds than mono. Only score classes with answers count; the numbers move during annotation.",
   "Seluruh musim: presisi, true positive, dan rasio recall":
     "Whole season: precision, true positives and recall ratio",
-  "Tiap kelas skor diberi bobot sebanyak klaim BirdNET di kelas itu sepanjang musim (2a), sehingga presisi sampel menjadi presisi semua klaim, dan jumlah true positive (N_TP) bisa dibandingkan antarmetode (Tseng et al. 2025). Ikut tombol Tidak yakin dan target di atas.":
-    "Each score class is weighted by the BirdNET claims it holds over the season (2a), turning sample precision into the precision of all claims and giving the number of true positives (N_TP) to compare between methods (Tseng et al. 2025). Follows the Not sure switch and the target above.",
+  "Tiap kelas skor diberi bobot sebanyak klaim BirdNET di kelas itu sepanjang musim (2a), sehingga presisi sampel menjadi presisi semua klaim, dan jumlah true positive (N_TP) bisa dibandingkan antarmetode (Tseng et al. 2025). Ikut tombol Tidak yakin dan target di atas; spesies × metode yang dikeluarkan aturan 15% tidak punya kolom ≥ ambang.":
+    "Each score class is weighted by the BirdNET claims it holds over the season (2a), turning sample precision into the precision of all claims and giving the number of true positives (N_TP) to compare between methods (Tseng et al. 2025). Follows the Not sure switch and the target above; a species × method excluded by the 15% rule has no ≥ threshold column.",
 };
 
 export default EN;

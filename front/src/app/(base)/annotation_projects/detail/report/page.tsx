@@ -841,7 +841,7 @@ export default function Page() {
       <Section
         title={t("Seluruh musim: presisi, true positive, dan rasio recall")}
         note={t(
-          "Tiap kelas skor diberi bobot sebanyak klaim BirdNET di kelas itu sepanjang musim (2a), sehingga presisi sampel menjadi presisi semua klaim, dan jumlah true positive (N_TP) bisa dibandingkan antarmetode (Tseng et al. 2025). Ikut tombol Tidak yakin dan target di atas.",
+          "Tiap kelas skor diberi bobot sebanyak klaim BirdNET di kelas itu sepanjang musim (2a), sehingga presisi sampel menjadi presisi semua klaim, dan jumlah true positive (N_TP) bisa dibandingkan antarmetode (Tseng et al. 2025). Ikut tombol Tidak yakin dan target di atas; spesies × metode yang dikeluarkan aturan 15% tidak punya kolom ≥ ambang.",
         )}
       >
         <Population
@@ -849,16 +849,24 @@ export default function Page() {
           pools={r.pools}
           mode={mode}
           target={target}
+          excluded={mode === "salah" ? excluded : {}}
+          limit={r.unsure_limit}
         />
       </Section>
 
       <Section
         title={t("Suara yang dilewatkan metode lain")}
         note={t(
-          'Klip sampel musim (2a) yang dijawab Ya, dengan skor BirdNET metode lain di jendela 3 detik yang sama. "Ada klaim" = skor metode lain ≥ 0,10 (skor terendah yang disimpan); "≥ ambangnya" = lolos ambang metode lain pada target di atas. Klip beam Ya tanpa klaim mono = suara yang dilewatkan mono. Eksploratif: recall utama tetap dari tahap 1.',
+          'Klip sampel musim (2a) yang dijawab Ya, dengan skor BirdNET metode lain di jendela 3 detik yang sama. "Ada klaim" = skor metode lain ≥ 0,10 (skor terendah yang disimpan); "≥ ambangnya" = lolos ambang metode lain pada target di atas (kosong bila metode lain dikeluarkan aturan 15%). Klip beam Ya tanpa klaim mono = suara yang dilewatkan mono. Eksploratif: recall utama tetap dari tahap 1.',
         )}
       >
-        <MissedByOther points={r.points} mode={mode} target={target} />
+        <MissedByOther
+          points={r.points}
+          mode={mode}
+          target={target}
+          excluded={mode === "salah" ? excluded : {}}
+          limit={r.unsure_limit}
+        />
       </Section>
 
       <Section

@@ -238,12 +238,7 @@ function Threshold({
 }) {
   let text: string;
   if (out != null) {
-    // Petry et al. 2026: no threshold where more than 15% are Not sure
-    text = t("dikeluarkan: Tidak yakin {p} > {lim}", {
-      // one decimal, so 15.2% does not read as "15% > 15%"
-      p: `${(100 * out).toLocaleString(locale(), { maximumFractionDigits: 1 })}%`,
-      lim: pct(limit),
-    });
+    text = excludedText(out, limit);
   } else if (typeof s.fit === "string") {
     text = {
       sedikit: t("belum cukup jawaban ({n} dari minimal {m})", {
@@ -411,6 +406,15 @@ export default function PrecisionByScore({
 
 type Reason = { metode: string; alasan: string | null };
 const FIXED_REASONS = ["samar", "tumpang tindih", "mirip spesies lain"];
+
+/** Petry et al. 2026: no threshold where more than 15% are Not sure. One
+ * decimal, so 15.2% does not read as "15% > 15%". */
+export function excludedText(out: number, limit: number) {
+  return t("dikeluarkan: Tidak yakin {p} > {lim}", {
+    p: `${(100 * out).toLocaleString(locale(), { maximumFractionDigits: 1 })}%`,
+    lim: pct(limit),
+  });
+}
 
 function unsureSeries(points: Point[], method: Method) {
   const scores: number[] = [];
@@ -730,7 +734,8 @@ export function UnsureDiagnostics({
  * the lowest score stored) or a claim at the other method's own threshold for
  * the chosen target. Beam Ya clips without a mono claim are sounds mono
  * missed. Exploratory (Konsep Tahap 2, layer 3); recall itself stays with
- * stage 1 and the N_TP ratio. */
+ * stage 1 and the N_TP ratio. The other method gets no threshold where the
+ * 15% rule excludes it, as in the precision curves (Rifqi 20 Dec 2026). */
 
 function otherThreshold(
   points: Point[],
@@ -749,11 +754,15 @@ function MissedTable({
   method,
   mode,
   target,
+  excluded,
+  limit,
 }: {
   points: Point[];
   method: Method;
   mode: UnsureMode;
   target: number;
+  excluded: Record<string, number>;
+  limit: number;
 }) {
   const other: Method = method === "beam" ? "mono" : "beam";
   const species = Array.from(new Set(points.map((p) => p[0]))).sort();
@@ -762,9 +771,11 @@ function MissedTable({
     const yes = mine.filter(
       (p) => p[1] === method && p[4] === "ya" && p[5] != null,
     );
-    const thr = otherThreshold(mine, other, mode, target);
+    const out = excluded[`${sp}|${other}`];
+    const thr = out != null ? null : otherThreshold(mine, other, mode, target);
     return {
       sp,
+      out,
       n: yes.length,
       any: yes.filter((p) => (p[5] ?? 0) > 0).length,
       thr,
@@ -815,12 +826,14 @@ function MissedTable({
               <td
                 className="py-1 text-right"
                 title={
-                  r.thr == null
-                    ? t("ambang {o} belum bisa dihitung", { o: other })
-                    : t("ambang {o}: skor ≥ {s}", {
-                        o: other,
-                        s: score2(r.thr),
-                      })
+                  r.out != null
+                    ? `${other}: ${excludedText(r.out, limit)}`
+                    : r.thr == null
+                      ? t("ambang {o} belum bisa dihitung", { o: other })
+                      : t("ambang {o}: skor ≥ {s}", {
+                          o: other,
+                          s: score2(r.thr),
+                        })
                 }
               >
                 {cell(r.atThr, r.n)}
@@ -843,10 +856,15 @@ export function MissedByOther({
   points,
   mode,
   target,
+  excluded = {},
+  limit = 0.15,
 }: {
   points: Point[];
   mode: UnsureMode;
   target: number;
+  /** species|method -> Not sure share, for the 15% rule (main mode only) */
+  excluded?: Record<string, number>;
+  limit?: number;
 }) {
   if (!points.some((p) => p[5] != null))
     return (
@@ -858,8 +876,17 @@ export function MissedByOther({
     );
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
-      <MissedTable points={points} method="beam" mode={mode} target={target} />
-      <MissedTable points={points} method="mono" mode={mode} target={target} />
+      {(["beam", "mono"] as const).map((m) => (
+        <MissedTable
+          key={m}
+          points={points}
+          method={m}
+          mode={mode}
+          target={target}
+          excluded={excluded}
+          limit={limit}
+        />
+      ))}
     </div>
   );
 }

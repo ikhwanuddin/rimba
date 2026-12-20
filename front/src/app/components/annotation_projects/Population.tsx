@@ -12,8 +12,12 @@
  * methods, so the ratio of true positives is the ratio of recalls. Interval on
  * the log scale (delta method). Only answered classes count; the share of the
  * season's claims they hold is shown. "At threshold" keeps the classes whose
- * lower edge is at or above each method's threshold for the chosen target. */
+ * lower edge is at or above each method's threshold for the chosen target;
+ * a species x method the 15% rule excludes has no threshold here either
+ * (Petry et al. 2026; Rifqi 20 Dec 2026). */
 import { useMemo } from "react";
+
+import { excludedText } from "@/app/components/annotation_projects/PrecisionByScore";
 
 import { locale, num, t } from "@/lib/i18n";
 import { fitLogit, scoreFor } from "@/lib/utils/stats";
@@ -49,6 +53,7 @@ export function estimate(
   m: string,
   mode: Mode,
   target: number,
+  out = false,
 ): Est {
   const cls = new Map<number, { n: number; k: number }>();
   const scores: number[] = [];
@@ -67,7 +72,7 @@ export function estimate(
   }
   const fit = fitLogit(scores, ok);
   let thr: number | null = null;
-  if (typeof fit !== "string") {
+  if (!out && typeof fit !== "string") {
     const v = scoreFor(fit, target);
     if (v !== "naik" && v <= 0.9999) thr = Math.max(0.1, v);
   }
@@ -138,21 +143,38 @@ export default function Population({
   pools,
   mode,
   target,
+  excluded = {},
+  limit = 0.15,
 }: {
   points: Point[];
   pools: Pool[];
   mode: Mode;
   target: number;
+  /** species|method -> Not sure share, for the 15% rule (main mode only) */
+  excluded?: Record<string, number>;
+  limit?: number;
 }) {
   const rows = useMemo(() => {
     const species = Array.from(new Set(pools.map((p) => p[0]))).sort();
     return species.map((sp) => ({
       sp,
       est: Object.fromEntries(
-        METHODS.map((m) => [m, estimate(points, pools, sp, m, mode, target)]),
+        METHODS.map((m) => [
+          m,
+          estimate(
+            points,
+            pools,
+            sp,
+            m,
+            mode,
+            target,
+            excluded[`${sp}|${m}`] != null,
+          ),
+        ]),
       ) as Record<(typeof METHODS)[number], Est>,
     }));
-  }, [points, pools, mode, target]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [points, pools, mode, target, JSON.stringify(excluded)]);
 
   if (pools.length === 0)
     return (
@@ -233,9 +255,11 @@ export default function Population({
                     <td
                       className="py-1 text-right"
                       title={
-                        e.thr == null
-                          ? t("ambang belum bisa dihitung")
-                          : t("ambang: skor ≥ {s}", { s: s2(e.thr) })
+                        excluded[`${sp}|${m}`] != null
+                          ? excludedText(excluded[`${sp}|${m}`], limit)
+                          : e.thr == null
+                            ? t("ambang belum bisa dihitung")
+                            : t("ambang: skor ≥ {s}", { s: s2(e.thr) })
                       }
                     >
                       {e.ntpAt == null ? "–" : n0(e.ntpAt)}
