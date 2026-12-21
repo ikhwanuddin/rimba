@@ -1,6 +1,7 @@
 import {
   WAY_CANGUK,
   commonFromScientific,
+  matchesOldName,
   scientific,
   speciesText,
   sumatran,
@@ -41,6 +42,40 @@ describe("species names (Sumatran taxonomy)", () => {
     expect(WAY_CANGUK).toContain("Malayan Black-capped Babbler");
     expect(WAY_CANGUK).not.toContain("Black-capped Babbler");
     expect(WAY_CANGUK.every((s) => /^[A-Z][A-Za-z'’ -]+$/.test(s))).toBe(true);
+  });
+
+  test("one name per species: the suggestions use the project labels' spelling", () => {
+    for (const s of [
+      "Great Argus",
+      "Moustached Babbler",
+      "Chestnut-winged Babbler",
+      "Malayan Banded-Pitta",
+      "Malayan Black-capped Babbler",
+      "Pin-striped Tit-Babbler",
+      "Spectacled Bulbul",
+      "Sunda Scimitar-Babbler",
+    ]) {
+      expect(WAY_CANGUK).toContain(s);
+      expect(sumatran(s)).toBe(s);
+    }
+    expect(sumatran("Malayan Banded Pitta")).toBe("Malayan Banded-Pitta");
+    expect(WAY_CANGUK).not.toContain("Pin-striped Tit Babbler");
+    const latin = WAY_CANGUK.map((s) => scientific(s));
+    expect(latin).not.toContain(undefined);
+    expect(new Set(latin).size).toBe(WAY_CANGUK.length);
+    expect(WAY_CANGUK.every((s) => sumatran(s) === s)).toBe(true);
+  });
+
+  test("old and IOC Latin names lead to the current species", () => {
+    expect(commonFromScientific("Ixodia erythropthalmos")).toBe(
+      "Spectacled Bulbul",
+    );
+    expect(commonFromScientific("euptilotus eutilotus")).toBe(
+      commonFromScientific("Microtarsus eutilotus"),
+    );
+    expect(commonFromScientific("Nectarinia jugularis")).toBe("Ornate Sunbird");
+    expect(matchesOldName("Spectacled Bulbul", "ixodia")).toBe(true);
+    expect(matchesOldName("Great Argus", "ixodia")).toBe(false);
   });
 
   test("non-species values have no Latin name", () => {

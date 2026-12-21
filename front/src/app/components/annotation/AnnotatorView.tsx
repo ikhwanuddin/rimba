@@ -54,6 +54,7 @@ import { locale, localized, num, t, tagValue } from "@/lib/i18n";
 import {
   WAY_CANGUK,
   commonFromScientific,
+  matchesOldName,
   scientific,
   speciesText,
   sumatran,
@@ -563,7 +564,8 @@ function TextPick({
             (v) =>
               v.toLowerCase().includes(q) ||
               tagValue(v).toLowerCase().includes(q) ||
-              (scientific(v) ?? "").toLowerCase().includes(q),
+              (scientific(v) ?? "").toLowerCase().includes(q) ||
+              matchesOldName(v, q),
           )
         : mine
       ).slice(0, 8),
