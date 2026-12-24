@@ -37,7 +37,7 @@ async def test_create_user(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="foo@bar.com",
     )
 
@@ -53,7 +53,7 @@ async def test_create_user_with_is_superuser(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="foo@gmail.com",
         is_superuser=True,
     )
@@ -69,7 +69,7 @@ async def test_get_user_by_username(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="foo@gmail.com",
     )
     user_id = user.id
@@ -101,7 +101,7 @@ async def test_get_user_by_id(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="foo@gmail.com",
     )
 
@@ -126,7 +126,7 @@ async def test_get_user_by_email(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="foo@bar.com",
     )
 
@@ -157,14 +157,14 @@ async def test_get_all_users(session: AsyncSession):
     await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="test1@rimba.com",
     )
 
     await api.users.create(
         session=session,
         username="test2",
-        password="test",
+        password="test-password",
         email="test2@rimba.com",
     )
 
@@ -198,7 +198,7 @@ async def test_update_user(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="test@rimba.com",
     )
 
@@ -227,7 +227,7 @@ async def test_delete_user(session: AsyncSession):
     user = await api.users.create(
         session=session,
         username="test",
-        password="test",
+        password="test-password",
         email="foo@rimba.com",
     )
 
