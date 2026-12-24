@@ -509,39 +509,46 @@ function Annotators({ r }: { r: Report }) {
         {t("Belum ada jawaban.")}
       </p>
     );
+  // the name stays in view while a phone swipes the numbers
+  const stay =
+    " sticky left-0 max-w-[9rem] break-words bg-white dark:bg-stone-800 sm:max-w-none";
   return (
-    <table className="w-full">
-      <thead>
-        <tr className="border-b border-stone-200 dark:border-stone-700">
-          <th className={th}>{t("Anotator")}</th>
-          <th className={th + " text-right"}>{t("Jawaban")}</th>
-          <th className={th + " text-right"}>{t("Hari ini")}</th>
-          <th className={th + " text-right"}>{t("% tidak yakin")}</th>
-          <th className={th + " text-right"}>{t("Median detik per klip")}</th>
-          <th className={th + " text-right"}>{t("Pakai filter")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {r.annotators.map((a) => (
-          <tr
-            key={a.annotator}
-            className="border-b border-stone-100 dark:border-stone-700/60"
-          >
-            <td className={td + " font-medium"}>{a.annotator}</td>
-            <td className={td + " text-right"}>{num(a.answers)}</td>
-            <td className={td + " text-right"}>{num(a.today)}</td>
-            <td className={td + " text-right"}>{fmtPct(a.unsure_pct)}</td>
-            <td
-              className={td + " text-right"}
-              title={t("dari {n} klip yang waktunya terukur", { n: a.timed })}
-            >
-              {a.median_seconds == null ? "–" : Math.round(a.median_seconds)}
-            </td>
-            <td className={td + " text-right"}>{num(a.filtered)}</td>
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-stone-200 dark:border-stone-700">
+            <th className={th + stay}>{t("Anotator")}</th>
+            <th className={th + " text-right"}>{t("Jawaban")}</th>
+            <th className={th + " text-right"}>{t("Hari ini")}</th>
+            <th className={th + " text-right"}>{t("% tidak yakin")}</th>
+            <th className={th + " text-right"}>{t("Median detik per klip")}</th>
+            <th className={th + " text-right"}>{t("Pakai filter")}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {r.annotators.map((a) => (
+            <tr
+              key={a.annotator}
+              className="border-b border-stone-100 dark:border-stone-700/60"
+            >
+              <td className={td + stay + " min-w-[7rem] font-medium"}>
+                {a.annotator}
+              </td>
+              <td className={td + " text-right"}>{num(a.answers)}</td>
+              <td className={td + " text-right"}>{num(a.today)}</td>
+              <td className={td + " text-right"}>{fmtPct(a.unsure_pct)}</td>
+              <td
+                className={td + " text-right"}
+                title={t("dari {n} klip yang waktunya terukur", { n: a.timed })}
+              >
+                {a.median_seconds == null ? "–" : Math.round(a.median_seconds)}
+              </td>
+              <td className={td + " text-right"}>{num(a.filtered)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
