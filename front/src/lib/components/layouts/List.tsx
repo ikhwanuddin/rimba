@@ -22,13 +22,18 @@ export default function ListLayout({
 } & ComponentProps<typeof StackedList>) {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col space-y-4 px-4 py-6">
-      <div className="flex flex-row items-center space-x-4">
-        <div className="flex-grow">{Search}</div>
-        {Actions?.map((action, index) => (
-          <div className="h-full" key={index}>
-            {action}
+      {/* RIMBA: on a phone the buttons go below the search box, each on one line */}
+      <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-[12rem] flex-1">{Search}</div>
+        {Actions && Actions.length > 0 && (
+          <div className="flex shrink-0 flex-row items-center gap-x-4 whitespace-nowrap">
+            {Actions.map((action, index) => (
+              <div className="h-full" key={index}>
+                {action}
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
       {isLoading ? (
         <EmptyComponent>

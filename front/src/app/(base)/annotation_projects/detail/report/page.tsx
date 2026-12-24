@@ -553,7 +553,7 @@ function Accounts({ r, now }: { r: Report; now: number }) {
       </p>
     );
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {r.accounts.map((a) => {
         const dot = seenDot(a.last_seen, now);
         return (
@@ -561,16 +561,20 @@ function Accounts({ r, now }: { r: Report; now: number }) {
             key={a.username}
             className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-700 dark:bg-stone-900/40"
           >
-            <div className="flex min-w-0 items-center gap-2">
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
-              <span className="truncate font-semibold text-stone-900 dark:text-stone-100">
-                {a.name || a.username}
-              </span>
-              <span className="truncate text-xs text-stone-500 dark:text-stone-400">
-                @{a.username}
+            <div className="flex min-w-0 items-start gap-2">
+              <span
+                className={`mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full ${dot}`}
+              />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="break-words font-semibold text-stone-900 dark:text-stone-100">
+                  {a.name || a.username}
+                </span>
+                <span className="break-words text-xs text-stone-500 dark:text-stone-400">
+                  @{a.username}
+                </span>
               </span>
               {!a.active && (
-                <span className="ml-auto rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-600 dark:bg-stone-700 dark:text-stone-300">
+                <span className="shrink-0 rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-600 dark:bg-stone-700 dark:text-stone-300">
                   {t("nonaktif")}
                 </span>
               )}
