@@ -158,7 +158,7 @@ export default function Page() {
         {isLoading ? (
           <p className="text-stone-500 dark:text-stone-400">{t("Memuat…")}</p>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {accounts.map((a) => (
               <AccountCard
                 key={a.id}
@@ -250,7 +250,7 @@ function AccountCard({
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="truncate font-semibold text-stone-900 dark:text-stone-100">
+            <span className="min-w-0 break-words font-semibold text-stone-900 dark:text-stone-100">
               {a.name || a.username}
             </span>
             {a.admin && <Badge tone="violet">{t("Admin")}</Badge>}
@@ -258,7 +258,7 @@ function AccountCard({
             {a.test && <Badge tone="sky">{t("Akun uji")}</Badge>}
             {!a.active && <Badge tone="stone">{t("nonaktif")}</Badge>}
           </div>
-          <span className="truncate text-sm text-stone-500 dark:text-stone-400">
+          <span className="break-words text-sm text-stone-500 dark:text-stone-400">
             @{a.username}
           </span>
         </div>
