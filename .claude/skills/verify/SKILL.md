@@ -34,9 +34,7 @@ add invented data to `seed.py` (long names on purpose: short ones hide overflow)
   looks fine here. Check new API paths against its rules.
 - Sound: nobody listens. Speed with thousands of clips: there are 16.
 
-## Already there (0.15.6)
+## Already there (0.15.7)
 
-- Report from iPad up: long full names are cut off.
-- Phone: "Tidak yakin" and "Buat baru" take two lines ("Tidak yakin" on purpose: the three buttons share one size).
-- Project page: "Unduh" and "Hapus proyek" differ in height.
+- Phone: "Tidak yakin" takes two lines, on purpose: the three buttons share one size.
 - 10 px text on chart axes, small badges and the picture in the introduction.

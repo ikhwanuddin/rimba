@@ -18,9 +18,9 @@ commits or this file.
 
 - On Linux ARM `uv sync` fails (no wheel for the locked rasterio). Use
   `uv pip install -p back/.venv/bin/python -e 'back[dev]'`.
-- Not clean at 0.15.6, so compare instead of expecting zero: 8 tests in `back/tests/test_api/test_users.py` fail
-  (their passwords are shorter than the current rule), ruff reports 6 import-order errors and 2 unformatted files,
-  pyright 17 errors, prettier 12 files. Add no new ones.
+- All tests pass. Lint is not clean at 0.15.7, so compare instead of expecting zero: ruff reports 6 import-order
+  errors and 2 unformatted files, pyright 17 errors, prettier 12 files. Add no new ones.
+- Do not run `npm run lint-tsc` during a front-end build: the build rewrites `.next/types` and the check fails.
 - After a change that can be seen on a page, run `verify` and look at the screenshots before saying it is done.
 
 ## Rules that must not break
