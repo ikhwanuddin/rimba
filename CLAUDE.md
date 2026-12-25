@@ -46,8 +46,27 @@ commits or this file.
 
 ## Release
 
-- Commit and push only when the maintainer says so. **Deploy only when the maintainer says "deploy"**; approval of a
-  change is not approval to deploy.
+What the maintainer asked for decides the work; this section only says how far it may go without asking again.
+A narrower instruction in the conversation ("don't deploy yet") always wins.
+
+**Appearance-only changes: commit, push, release and deploy without asking.** That means layout, spacing, size,
+colour, wrapping, or a typo that does not change the meaning. All of these must hold; if one does not, stop before the
+deploy and ask:
+
+- The diff touches only how `front/` looks, plus version numbers and docs. No back-end code, migration, dependency or
+  API call.
+- Tests pass, lint and types have no new errors, and `verify` shows no new problem at 390, 820 and 1440 px.
+- The production database is backed up in its current state, and the release does not change it: compare the row counts
+  before and after.
+- No annotator is active: no answer in the last 30 minutes.
+
+Say in one line that the deploy is starting. Afterwards report the version, what changed and the checks. If the new
+version misbehaves, put the previous version back and tell the maintainer.
+
+**Everything else: ask before commit and push, and deploy only when the maintainer says "deploy".** Approval of a
+change is not approval to deploy. This covers the answer flow, the clip queue, numbers in the report, the database,
+accounts and permissions, the meaning of texts and questions, and new features. When unsure which kind it is, ask.
+
 - The version is in `back/pyproject.toml`, `back/src/rimba/__init__.py`, `front/package.json` and
   `front/src/app/version.ts`, plus both lock files.
 - Never test against a running installation or its database, and never stop processes by name
